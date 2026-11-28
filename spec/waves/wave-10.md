@@ -1,49 +1,56 @@
-# Wave 10: Stable (v1.0.0)
+# Wave 10: Ask GovWren (v0.10.0)
 
-**Goal:** something an organization can build on. It proves that what exists can be relied on, and writes down what GovWren promises not to break.
+**Goal:** anyone can ask GovWren a question in their own words, "is the enterprise chat tool approved for patient data?", "what does our policy say about publications?", "what is waiting on me?", and get a short answer that cites the records and policies it came from, drawn only from what they may see. It is off until an administrator turns it on.
 
-This wave waits until GovWren has been shown to prospective adopters and what they ask for has been taken in. A promise made before then would constrain the changes they ask for.
-
-**Branch:** `wave-10` · **Target version:** `1.0.0` · **Status:** ☐ planned, after adopters have seen it
+**Branch:** `wave-10` · **Target version:** `0.10.0` · **Status:** ◐ in progress
 
 ## Exit criteria
 
 The wave is done when, on a fresh checkout:
 
-1. An installation of the release adopters first run upgrades to 1.0 on both databases with every row and file kept and the history verified, checked by script. Releases nobody installed are not carried.
-2. A compatibility statement says what will not change without a major version: the API under `/api/v1`, the configuration file, the pack formats, the backup format, and the data home. It says how something is deprecated and for how long.
-3. The threat table is walked by a second reviewer, and load and soak tests are run and recorded. (The code review was repeated in wave 9.)
-4. The suite passes on both databases, and the accessibility audit and keyboard check pass over every screen.
+1. With an assistant configured and Ask GovWren turned on by an administrator, a researcher, a reviewer, and governance each ask questions of the demo organization and get answers that cite only records and policies they may see, each source a link.
+2. It is off by default. While it is off, or no assistant is configured, nothing in the app mentions it and its address answers 404. An administrator can turn it on for everyone or only for the people who run the program.
+3. Nothing is sent to the assistant that the person asking may not see, nor any record holding data above the assistant's data-class limit. Both are tested.
+4. Every question is kept, with what was sent and what came back, where the assistant's other exchanges are kept. A person may ask a limited number of questions an hour.
+5. Another assistant connected through the tool server can list and read the policies in force.
+6. The suite passes on both databases, and the accessibility audit and keyboard check pass over every screen, the new ones included.
 
 ## Slices
 
-| Slice | Name | Delivers |
-|---|---|---|
-| 1 | Changes adopters ask for | What the first demonstrations turn up |
-| 2 | Upgrades | The release adopters first run upgrades with every row and file kept, on both databases, checked by script |
-| 3 | The 1.0 promise | A compatibility statement for the API, configuration file, pack formats, and data home; deprecation rules |
-| 4 | Hardened | The threat table walked by a second reviewer; load and soak tests |
-| 5 | Release prep | Guides, changelog, release |
+| Slice | Name | Delivers | Status |
+|---|---|---|---|
+| 1 | Answering | Finding what bears on a question among the records, catalog, policies, and the person's own work, within what they may see and the data-class limit; an answer that cites its sources; the administrator's switch and who may ask; every exchange kept; a limit on questions an hour | ☐ |
+| 2 | Ask GovWren in the app | A page to ask on, with each answer's sources linked; the assistant's administration page; the way in from the menu and the command palette | ☐ |
+| 3 | Policies for other assistants | The tool server lists and reads policies in force | ☐ |
+| 4 | Release prep | Guides and the handbook, screenshots, a look at what the new surface exposes, changelog, release | ☐ |
 
-## Before 1.0 is declared
+## How it works
 
-These need people, and no script or review of the code can stand in for them. They were recorded as they came up and are gathered here.
+**GovWren finds the sources; the model only writes the answer.** For each question GovWren looks, as the person asking, in:
 
-| What | Why it matters | Recorded in |
-|---|---|---|
-| Single sign-on against a real identity provider | Every test so far uses a stand-in provider | `spec/waves/wave-2.md` |
-| A person listening with a screen reader | The checks read what a screen reader is given, not whether it makes sense aloud | `spec/reviews/` |
-| A penetration test of a deployed installation | The security review was a reading of the code | `spec/reviews/` |
-| The compose file and the systemd unit, run on a real server | They were written and read, not run | `spec/waves/wave-6.md` |
-| The assistant with a real model | It was proven with a stand-in, so the quality of what it suggests is unknown | `spec/waves/wave-7.md` |
-| One organization adopting it | The adopter's guide is a plan, not experience | `docs/adopting.md` |
+- the inventory: use cases, AI systems, models, datasets, and vendors, matched on reference, name, summary, and purpose, each cut to what the person may see of it by the same rule as its page;
+- the catalog's standing for any tool or model among them: whether it may be used, for data up to which class, and on what terms;
+- the policies in force, in the sections of their published text that match;
+- the person's own work, when the question is about them;
+- the program's own words: its tiers, data classes, and catalog standings, and how to ask.
 
-Version 1.0 is a promise to adopters. It should not be made until at least the first four are done.
+The best of these, a dozen at most, are numbered and sent with the question. The model is told to answer only from them, to cite each one it uses as [1], [2], and to say plainly when they do not answer the question. The page turns each citation into a link to its source and lists the sources beneath.
+
+This needs nothing of the model but the chat completions interface it already uses, so a small model on the organization's own machines can answer. It keeps who sees what in GovWren's code: the model is never trusted to choose what to look at. And every answer can be checked against what it was given.
+
+**What is never sent:** a record the person may not see, or any part of one they may see only in summary; a record holding data above the assistant's `max_data_class`, which the answer then counts as left out; restricted records named in links, which appear as they do on pages, as "a record you cannot see".
+
+**The switch.** A program setting, off by default, that only an administrator changes, on a page of its own beside the assistant's configuration. It can be on for everyone signed in, or only for those who run the program: governance, reviewers, auditors, and administrators. It does nothing unless the configuration names an assistant.
+
+**What is kept.** Each question is an assistant exchange, like a suggested answer or a summary: who asked, what was sent, and what came back, readable by those who read everything. The page says so. A person may ask 30 questions an hour.
+
+**Answers are plain text.** Citations become links; nothing else in an answer does, so a source that holds a link cannot put one in front of the reader.
 
 ## Decisions and notes log
 
 | Date | Note |
 |---|---|
-| 2026-11-19 | Wave planned at the end of wave 7, as wave 8. |
-| 2026-11-19 | Moved to wave 9 when "Standards and agents" was put before it. A wave that adds nothing should come after the last one that adds something. |
-| 2026-11-19 | Moved to wave 10, after adopters have seen GovWren. GovWren runs only on its developer's machines, so proving that every earlier release upgrades would protect nobody: only the path from the release adopters first install will matter. Wave 9 became 0.9.0, a release to show. |
+| 2026-11-27 | Planned in place of "Stable", which moved to wave 11. Proposed after the question of whether people could ask the assistant general questions: its two jobs were suggesting form answers and summarizing a review. |
+| 2026-11-27 | Off until an administrator turns it on, at the user's request. Its availability is also limited to where an assistant is configured, as the assistant's other uses are. |
+| 2026-11-27 | GovWren retrieves and the model writes, rather than giving the model tools to search with. Tool calling varies between models and is weak in small local ones, and a model choosing its own lookups would make what it saw harder to account for. Policies were already kept in GovWren with their text (wave 4), so nothing new needs storing. |
+| 2026-11-27 | Each question stands alone: no conversation is carried from one to the next, so what is sent is exactly what the page shows. Follow-ups can come once people have used it. |

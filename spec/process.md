@@ -2,7 +2,7 @@
 
 ## Waves and slices
 
-- A **wave** is a release. Waves 1 to 7 become versions `0.1.0` to `0.7.0`, and wave 8 is `1.0.0`; after it, each wave is a minor release.
+- A **wave** is a release. Waves 1 to 10 become versions `0.1.0` to `0.10.0`, and wave 11 is `1.0.0`; after it, each wave is a minor release.
 - A wave is planned in [`waves/wave-n.md`](waves/) as a set of **slices**: coherent chunks of related work with a goal, a checklist, and acceptance criteria. The wave file for the next wave is written before that wave starts, not earlier, so that it reflects what the previous wave taught.
 - The **last slice** of every wave is release prep: documentation, changelog, version, final checks.
 - Slices are done in order unless the wave file says otherwise. A slice may be split if it grows. It is not left half-finished at the end of a wave.
