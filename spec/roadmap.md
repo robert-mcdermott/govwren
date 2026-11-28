@@ -172,7 +172,7 @@ Detail of the content: [content-packs.md](content-packs.md)
 | 3 | Security review | The code read again over everything since 0.6.0; findings fixed and recorded | ☑ |
 | 4 | Release prep | Changelog, site, release | ☑ |
 
-## Wave 10: Ask GovWren (v0.10.0) ◐
+## Wave 10: Ask GovWren (v0.10.0) ☑
 
 **Goal:** anyone can ask GovWren a question in their own words and get a short answer that cites where it came from, drawn only from what they may see. It is off until an administrator turns it on.
 
@@ -182,7 +182,7 @@ Detail of the content: [content-packs.md](content-packs.md)
 | 2 | Ask GovWren in the app | A page to ask on, with each answer's sources linked; the assistant's administration page; the way in from the menu and the command palette | ☑ |
 | 3 | Policies for other assistants | The tool server lists and reads policies in force | ☑ |
 | 4 | Anthropic and Bedrock | The assistant speaks Anthropic's Messages API and Amazon Bedrock's Converse API beside the chat completions interface, over plain HTTP, with a Bedrock API key or signed AWS access keys; no sampling temperature unless one is set | ☑ |
-| 5 | Release prep | Guides and the handbook, screenshots, a look at what the new surface exposes, changelog, release | ☐ |
+| 5 | Release prep | Guides and the handbook, screenshots, a look at what the new surface exposes, changelog, release | ☑ |
 
 Detail: [waves/wave-10.md](waves/wave-10.md)
 
