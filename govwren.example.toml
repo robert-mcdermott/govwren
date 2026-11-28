@@ -113,18 +113,32 @@ url = ""
 token_env = "GOVWREN_REGISTRY_TOKEN"
 
 [assistant]
-# An optional assistant that suggests answers on the request form and summarizes a review
-# for the people deciding it. Leave these empty and there is no assistant: nothing is shown
-# and nothing is sent anywhere. See docs/connecting.md before you switch it on.
+# An optional assistant that suggests answers on the request form, summarizes a review for
+# the people deciding it, and answers questions in Ask GovWren once an administrator turns
+# that on. Leave the model empty and there is no assistant: nothing is shown and nothing is
+# sent anywhere. See docs/connecting.md before you switch it on.
 #
-# The address of any server that offers the chat completions interface, including one on
-# your own machines, and the name of the model to ask.
+# The protocol to speak: "openai" for any server that offers the chat completions interface
+# (OpenAI, a gateway, or Ollama, vLLM, or LM Studio on your own machines); "anthropic" for
+# Anthropic's Messages API; "bedrock" for Amazon Bedrock.
+provider = "openai"
+# openai: the API root, such as "https://api.openai.com/v1" or "http://127.0.0.1:11434/v1".
+# anthropic and bedrock: leave empty for the provider's own address.
 url = ""
 model = ""
+# bedrock only: the AWS region, such as "us-west-2".
+region = ""
 
 # If the server needs a key, this is the NAME of the environment variable that holds it.
+# Bedrock also reads AWS_BEARER_TOKEN_BEDROCK, or AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
 key_env = "GOVWREN_ASSISTANT_KEY"
 
 # The most sensitive class of data a request may involve and still be shown to the
 # assistant. A request above this is never sent. Use a data class key from your program.
 max_data_class = "internal"
+
+# The longest answer, and how long to wait for it. A temperature is sent only if you set
+# one here, since many current models refuse it.
+max_tokens = 4000
+timeout_seconds = 60
+# temperature = 0.2

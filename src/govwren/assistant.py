@@ -12,16 +12,13 @@ the configuration. When it is on, it stays in its place:
 - Its answers are checked like anything else typed into the form. An answer that is not one
   of a question's choices is dropped.
 
-The server may be any that offers the chat completions interface, including one on the
-organization's own machines.
+It may be any model reached by the chat completions interface (including one on the
+organization's own machines), Anthropic's Messages API, or Amazon Bedrock: see providers.py.
 """
 
 from __future__ import annotations
 
 import json
-import os
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -29,16 +26,18 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from govwren import providers
 from govwren.access.principal import Principal
 from govwren.config import AssistantConfig
-from govwren.core import net
 from govwren.core.clock import utc_now
-from govwren.core.errors import GovWrenError, Invalid, NotFound, PermissionDenied
+from govwren.core.errors import Invalid, NotFound, PermissionDenied
 from govwren.db.models import Account, AssistantExchange, Review
 from govwren.events import audit
 from govwren.program import vocab
+from govwren.providers import AssistantError
 
-TIMEOUT = 60
+__all__ = ["AssistantError"]
+
 MAX_PROMPT = 16_000
 MAX_ANSWER = 8_000
 
@@ -46,36 +45,9 @@ MAX_ANSWER = 8_000
 Ask = Callable[[AssistantConfig, list[dict[str, str]]], str]
 
 
-class AssistantError(GovWrenError):
-    """The assistant could not be asked, or did not answer usefully."""
-
-
 def ask_server(config: AssistantConfig, messages: list[dict[str, str]]) -> str:
-    """One question to the configured server, by the chat completions interface."""
-    headers = {"Content-Type": "application/json", "User-Agent": "GovWren"}
-    key = os.environ.get(config.key_env, "")
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    body = json.dumps({"model": config.model, "messages": messages, "temperature": 0.2})
-    request = urllib.request.Request(  # noqa: S310
-        config.url.rstrip("/") + "/chat/completions",
-        data=body.encode(),
-        headers=headers,
-        method="POST",
-    )
-
-    def fetch() -> Any:
-        # A redirect is not followed: it would carry the key to wherever it points.
-        with net.opener().open(request, timeout=TIMEOUT) as answer:
-            return json.loads(net.read_within(answer, 2_000_000, TIMEOUT))
-
-    try:
-        found = net.within(TIMEOUT + 5, fetch)
-        return str(found["choices"][0]["message"]["content"])
-    except urllib.error.HTTPError as error:
-        raise AssistantError(f"The assistant's server answered {error.code}.") from error
-    except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
-        raise AssistantError("The assistant could not be reached.") from error
+    """One question to the configured model, by whichever protocol its provider speaks."""
+    return providers.ask(config, messages)
 
 
 @dataclass
@@ -87,6 +59,10 @@ class Prepared:
     subject: str | None
     messages: list[dict[str, str]]
     wanted: set[str] = field(default_factory=set)  # for suggested answers: the questions asked
+    # For Ask GovWren: the question, the sources sent, and how many records were left out.
+    question: str = ""
+    sources: list[dict[str, Any]] = field(default_factory=list)
+    withheld: int = 0
 
 
 def call(config: AssistantConfig, prepared: Prepared, ask: Ask) -> tuple[str, str | None]:

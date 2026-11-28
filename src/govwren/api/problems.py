@@ -20,6 +20,7 @@ from govwren.core.errors import (
     NotFound,
     PermissionDenied,
     StoreError,
+    TooMany,
 )
 
 PROBLEM_JSON = "application/problem+json"
@@ -66,6 +67,10 @@ def install_problem_handlers(app: FastAPI) -> None:
     @app.exception_handler(Conflict)
     async def conflict(request: Request, exc: Conflict) -> JSONResponse:
         return problem(409, str(exc), instance=request.url.path)
+
+    @app.exception_handler(TooMany)
+    async def too_many(request: Request, exc: TooMany) -> JSONResponse:
+        return problem(429, str(exc), instance=request.url.path)
 
     @app.exception_handler(Invalid)
     async def invalid(request: Request, exc: Invalid) -> JSONResponse:

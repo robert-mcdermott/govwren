@@ -41,6 +41,10 @@ class Conflict(GovWrenError):
     """The request is valid but cannot be applied to the record as it now stands."""
 
 
+class TooMany(GovWrenError):
+    """The person has done this too often lately, and must wait before doing it again."""
+
+
 class Invalid(GovWrenError):
     """The input is wrong. ``errors`` maps field names to what is wrong with each."""
 

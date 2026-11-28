@@ -19,7 +19,8 @@ import { SCENES } from "./lib/scenes.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = resolve(process.env.OUT ?? join(root, "docs", "images"));
 const only = process.argv.slice(2);
-const scenes = SCENES.filter((scene) => !only.length || only.some((word) => scene.name.includes(word)));
+// Screens that need an assistant are taken by capture-assistant.mjs, with a model to answer.
+const scenes = SCENES.filter((scene) => !scene.assistant && (!only.length || only.some((word) => scene.name.includes(word))));
 mkdirSync(out, { recursive: true });
 
 const demo = await startDemo({ port: 8018 });

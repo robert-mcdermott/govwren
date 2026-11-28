@@ -2,7 +2,7 @@
 
 GovWren ships in **waves**. Each wave is a release (wave 1 → v0.1.0, wave 2 → v0.2.0, …) and is split into **slices**: coherent chunks of related work. The last slice of every wave prepares the release. See [process.md](process.md) for how this works day to day.
 
-The order follows the path of a request. Wave 1 gets a request in and decided. Wave 2 turns what was decided into a trustworthy inventory. Wave 3 keeps it true over time. Waves 4 and 5 add depth for the people who must assure and report. Waves 6 to 8 make it something another organization can adopt, connect, and depend on. Wave 9 makes it ready to show, and wave 10, once adopters have seen it, makes it stable. Every wave ends with something that can be demonstrated on the demo organization.
+The order follows the path of a request. Wave 1 gets a request in and decided. Wave 2 turns what was decided into a trustworthy inventory. Wave 3 keeps it true over time. Waves 4 and 5 add depth for the people who must assure and report. Waves 6 to 8 make it something another organization can adopt, connect, and depend on. Wave 9 makes it ready to show, wave 10 lets anyone ask it questions, and wave 11, once adopters have seen it, makes it stable. Every wave ends with something that can be demonstrated on the demo organization.
 
 | Wave | Version | Theme | The demo at the end |
 |---|---|---|---|
@@ -16,7 +16,8 @@ The order follows the path of a request. Wave 1 gets a request in and decided. W
 | 7 | v0.7.0 | **Connected** | Other systems check a reference before they proceed; assistants read and draft; optional integrations |
 | 8 | v0.8.0 | **Standards and agents** | ISO/IEC 42001 and HIPAA load beside the NIST AI RMF; agreements cover named tools; agents are governed as agents |
 | 9 | v0.9.0 | **Ready to show** | A governance team reads one handbook and can run its program in GovWren; a brand set exactly; a second security review |
-| 10 | v1.0.0 | **Stable** | After adopters have seen it: their changes, then an upgrade path and a compatibility promise for the API, configuration, and packs |
+| 10 | v0.10.0 | **Ask GovWren** | Anyone asks in plain words, "is this tool approved for patient data?" or "what does our policy say about publications?", and gets a short answer that cites the records and policies it came from, drawn only from what they may see; an administrator decides whether it is on |
+| 11 | v1.0.0 | **Stable** | After adopters have seen it: their changes, then an upgrade path and a compatibility promise for the API, configuration, and packs |
 
 Status key: ☐ planned · ◐ in progress · ☑ done
 
@@ -171,7 +172,21 @@ Detail of the content: [content-packs.md](content-packs.md)
 | 3 | Security review | The code read again over everything since 0.6.0; findings fixed and recorded | ☑ |
 | 4 | Release prep | Changelog, site, release | ☑ |
 
-## Wave 10: Stable (v1.0.0) ☐
+## Wave 10: Ask GovWren (v0.10.0) ☑
+
+**Goal:** anyone can ask GovWren a question in their own words and get a short answer that cites where it came from, drawn only from what they may see. It is off until an administrator turns it on.
+
+| Slice | Name | Delivers | Status |
+|---|---|---|---|
+| 1 | Answering | Finding what bears on a question among the records, catalog, policies, and the person's own work, within what they may see and the assistant's data-class limit; an answer that cites its sources; the administrator's switch and who may ask; every exchange kept; a limit on questions an hour | ☑ |
+| 2 | Ask GovWren in the app | A page to ask on, with each answer's sources linked; the assistant's administration page; the way in from the menu and the command palette | ☑ |
+| 3 | Policies for other assistants | The tool server lists and reads policies in force | ☑ |
+| 4 | Anthropic and Bedrock | The assistant speaks Anthropic's Messages API and Amazon Bedrock's Converse API beside the chat completions interface, over plain HTTP, with a Bedrock API key or signed AWS access keys; no sampling temperature unless one is set | ☑ |
+| 5 | Release prep | Guides and the handbook, screenshots, a look at what the new surface exposes, changelog, release | ☑ |
+
+Detail: [waves/wave-10.md](waves/wave-10.md)
+
+## Wave 11: Stable (v1.0.0) ☐
 
 **Goal:** something an organization can build on. It waits until adopters have seen GovWren and said what they need changed.
 
@@ -182,6 +197,8 @@ Detail of the content: [content-packs.md](content-packs.md)
 | 3 | The 1.0 promise | A compatibility statement for the API, configuration file, pack formats, and data home; deprecation rules | ☐ |
 | 4 | Hardened | The threat table walked by a second reviewer; load and soak tests | ☐ |
 | 5 | Release prep | Guides, changelog, release | ☐ |
+
+Detail: [waves/wave-11.md](waves/wave-11.md)
 
 ## Later
 

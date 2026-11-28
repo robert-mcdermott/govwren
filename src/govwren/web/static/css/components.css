@@ -502,3 +502,17 @@ th[aria-sort] .sort-button { color: var(--text); }
 @media (max-width: 640px) { .report-measure { grid-template-columns: minmax(0, 1fr); } }
 .exchange { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-s); background: var(--surface-2); padding: var(--space-3); border-radius: var(--radius-s); max-height: 24rem; overflow: auto; }
 .bullets { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-1); list-style: disc; }
+
+/* ---- Ask GovWren ---- */
+/* A citation in an answer: its source's number, a link to the source. */
+.cite {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; height: 1.5em;
+  padding: 0 0.35em; margin: 0 0.15em; border-radius: var(--radius-full); vertical-align: 0.1em;
+  font-size: var(--text-xs); font-weight: 650; line-height: 1; background: var(--accent-soft); color: var(--accent);
+}
+a.cite:hover, a.cite:focus-visible { text-decoration: underline; }
+.answer-text p { margin: 0; }
+.sources { margin: 0; padding-left: 1.75rem; list-style: decimal; }
+.sources li + li { margin-top: var(--space-1); }
+.sources li::marker { color: var(--text-muted); font-weight: 600; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }

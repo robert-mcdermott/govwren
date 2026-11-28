@@ -79,14 +79,19 @@ Off unless `url` is set. See [Model details from your registry](connecting.md#mo
 
 ### `[assistant]`
 
-Off, and invisible, unless `url` and `model` are both set. See [An assistant inside GovWren](connecting.md#an-assistant-inside-govwren) before you set them.
+Off, and invisible, until a model is named and GovWren knows where to ask it: with the `openai` provider, `url` and `model` both; with `anthropic`, a `model`; with `bedrock`, a `model` and a `region`. See [An assistant inside GovWren](connecting.md#an-assistant-inside-govwren) before you set them. Ask GovWren also needs an administrator to turn it on under **Admin → Assistant**, which is stored with the program, not in this file.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `url` | `""` | The address of a model server that offers the chat completions interface. It must begin `https://`, unless it is on this machine |
-| `model` | `""` | The name of the model to ask |
-| `key_env` | `"GOVWREN_ASSISTANT_KEY"` | The name of the environment variable that holds the server's key, if it needs one |
+| `provider` | `"openai"` | The protocol to speak: `openai` for any server that offers the chat completions interface, `anthropic` for Anthropic's Messages API, `bedrock` for Amazon Bedrock's Converse API |
+| `url` | `""` | With `openai`, the API root, such as `https://api.openai.com/v1`. With `anthropic` or `bedrock`, leave it empty for the provider's own address, or give another server that speaks the same protocol. It must begin `https://`, unless it is on this machine |
+| `model` | `""` | The model to ask: its name, or on Bedrock its model ID, inference profile ID, or ARN |
+| `region` | `""` | With `bedrock`, the AWS region, such as `us-west-2` |
+| `key_env` | `"GOVWREN_ASSISTANT_KEY"` | The name of the environment variable that holds the key, if the server needs one. Bedrock also reads `AWS_BEARER_TOKEN_BEDROCK` (a Bedrock API key), or `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` |
 | `max_data_class` | `"internal"` | The most sensitive class of data a request may involve and still be shown to the assistant |
+| `max_tokens` | `4000` | The longest answer, in tokens. Sent to Anthropic and Bedrock, which require one |
+| `timeout_seconds` | `60` | How long to wait for an answer |
+| `temperature` | not set | A sampling temperature, sent only if set. Many current models refuse one |
 
 ### `[branding]`
 
@@ -203,7 +208,7 @@ Any value can be overridden by an environment variable named `GOVWREN_<SECTION>_
 | `GOVWREN_SERVER_SCHEDULER` | `[server] scheduler` |
 | `GOVWREN_SERVER_TRUSTED_PROXIES` | `[server] trusted_proxies` |
 | `GOVWREN_REGISTRY_URL` | `[registry] url` |
-| `GOVWREN_ASSISTANT_URL`, `GOVWREN_ASSISTANT_MODEL` | `[assistant] url` and `model` |
+| `GOVWREN_ASSISTANT_PROVIDER`, `GOVWREN_ASSISTANT_URL`, `GOVWREN_ASSISTANT_MODEL`, `GOVWREN_ASSISTANT_REGION` | `[assistant] provider`, `url`, `model`, and `region` |
 | `GOVWREN_DATABASE_URL` | `[database] url` |
 | `GOVWREN_DATA_HOME` | `[data] home` |
 

@@ -20,6 +20,8 @@ h1 { font-size: var(--text-3xl); line-height: 1.25; font-weight: 600; letter-spa
 h2 { font-size: var(--text-xl); line-height: 1.3; font-weight: 600; }
 h3 { font-size: var(--text-m); line-height: 1.4; font-weight: 600; }
 h1:focus { outline: none; }
+/* A heading focused for a screen reader, such as a new answer's, is not a control. */
+h2[tabindex="-1"]:focus { outline: none; }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }

@@ -191,6 +191,7 @@ GovWren includes an optional tool server for assistants. It speaks the Model Con
 |---|---|
 | Search records, and read one | Submit a request |
 | Look a tool up in the catalog | Approve, decline, or decide anything |
+| List the policies in force, and read one | Read a policy that is still a draft |
 | Ask the checkpoint whether a reference is approved | Change a record |
 | See what is waiting on the person | See anything the person cannot |
 | Read the request form's questions | |
@@ -284,9 +285,9 @@ If your registry answers in another shape, put a small service in front of it th
 
 ## An assistant inside GovWren
 
-**The job:** a requester describes what they want in a sentence and gets a form that is half filled in. A committee member gets a few lines of orientation before reading a long packet.
+**The job:** a requester describes what they want in a sentence and gets a form that is half filled in. A committee member gets a few lines of orientation before reading a long packet. Anyone can ask "is this tool approved for patient data?" or "what does our policy say about publications?" and get a short answer that says where it came from.
 
-GovWren can use an AI model for these two things. It is optional. It is switched off unless you configure it, and while it is off nothing in GovWren mentions it: no button, no menu entry, no setting.
+GovWren can use an AI model for these three things. It is optional. It is switched off unless you configure it, and while it is off nothing in GovWren mentions it: no button, no menu entry, no setting. The third, Ask GovWren, also stays off until an administrator turns it on.
 
 This is different from the [tool server](#an-ai-assistant-that-can-read-govwren), where a person's own assistant reads GovWren. Here GovWren itself asks a model you choose.
 
@@ -296,8 +297,9 @@ This is different from the [tool server](#an-ai-assistant-that-can-read-govwren)
 |---|---|
 | Suggest answers on the request form, from the requester's own description | Submit a request |
 | Summarize a review for the people reviewing and deciding it | Recommend or make a decision |
-| | Change a record |
+| Answer questions about the tools, uses, and policies here, from what the person asking may see | Change a record |
 | | See a request above the class of data you allow |
+| | Show anyone a record they may not see |
 
 **Suggested answers** go into the form for the person to read. Only answers the form would accept are kept: an answer that is not one of a question's choices is dropped. Which unit a request belongs to and which tools it uses are never suggested. Nothing is saved until the person continues the form themselves, and nothing is submitted until they submit it.
 
@@ -307,19 +309,51 @@ This is different from the [tool server](#an-ai-assistant-that-can-read-govwren)
 
 ![A review with the assistant's summary above the packet, marked as written by an AI assistant](images/assistant-summary-light.webp "A summary beside the packet")
 
+### Ask GovWren
+
+**Ask GovWren** is a page where anyone may ask a question in their own words: "Is the enterprise chat assistant approved for patient data?", "What does our policy say about using AI in publications?", "What is waiting on me?" The answer is a few sentences, each part citing where it came from, and the sources are listed beneath it as links.
+
+![Ask GovWren: a question, and an answer citing the catalog entry and a policy, with the sources listed beneath](images/ask-light.webp "An answer with its sources")
+
+**GovWren finds the sources; the model only writes the answer.** For each question GovWren looks, as the person asking, in:
+
+- the inventory: use cases, AI systems, models, datasets, and vendors, matched on their reference, name, summary, and purpose;
+- the catalog's standing of any tool or model it finds: whether it may be used, for what data, and on what terms;
+- the policies in force, section by section;
+- what is waiting on the person, and the use cases they are named on, when the question is about them;
+- the program's own words: its tiers, data classes, and catalog standings, and how to ask.
+
+The best of these, a dozen at most, are numbered and sent with the question. The model is told to answer only from them, to cite each one it uses, and to say plainly when they do not answer the question. Any model that offers the chat completions interface will do, a small one on your own machines included, since it is never asked to search.
+
+**What it is never sent:**
+
+- A record the person may not see, or any part of one they may see only in summary. Each record is cut to what its own page would show them.
+- A record holding data above `max_data_class`. It is left out, and the answer says how many were, so that the person knows to look for themselves.
+- A policy that is still a draft.
+
+**The answer is plain text.** Its citations become links to the sources GovWren found. Nothing else in it becomes a link, so neither the model nor the text of a record can put a link of its own in front of the reader.
+
+**Turn it on** under **Admin → Assistant**, for everyone signed in or only for those who run the program: governance, reviewers, auditors, and administrators. Starting with the people who run the program is a good way to see what it answers before everyone can ask. Each person may ask 30 questions an hour.
+
+![Admin, Assistant: the assistant as configured, and the switch for Ask GovWren with who may ask](images/admin-assistant-light.webp "Turning Ask GovWren on")
+
+Each question stands alone: it does not remember the one before. An assistant connected through the [tool server](#an-ai-assistant-that-can-read-govwren) can list and read the policies in force too, so a person's own assistant can answer from them.
+
 ### Decide whether you should
 
 Switching this on sends descriptions of your organization's AI use to a model. Treat it as you would any other use of AI, because it is one:
 
 1. **Record it in GovWren.** Make a request for it, like any other use. If your own process would not approve it, do not switch it on.
-2. **Choose where the model runs.** A model on your own machines sends nothing outside. A supplier's model sends request descriptions and review notes to that supplier, under whatever agreement you have.
-3. **Set the limit.** `max_data_class` is the most sensitive class of data a request may involve and still be shown to the assistant. It starts at `internal`. A request above it is never sent, and the person is told why.
+2. **Choose where the model runs.** A model on your own machines sends nothing outside. A supplier's model sends request descriptions, review notes, and, for Ask GovWren, people's questions with the records and policy text that answer them, to that supplier, under whatever agreement you have.
+3. **Set the limit.** `max_data_class` is the most sensitive class of data a request may involve and still be shown to the assistant. It starts at `internal`. A request above it is never sent, and the person is told why. Ask GovWren leaves such records out of what it sends and says how many it left out.
 
 Descriptions and review notes are not the data itself. But a description of a study can be sensitive, which is why the limit exists and why it starts low.
 
 ### Switch it on
 
-GovWren can use any model server that offers the chat completions interface: it sends a `POST` to your address followed by `/chat/completions`. Most model servers offer this, including ones you run yourself.
+GovWren speaks three protocols, named by `provider`. It needs no software from any of these vendors: it speaks each one over plain HTTP.
+
+**Any server that offers the chat completions interface** (`openai`, the default): OpenAI, most gateways, and servers you run yourself, such as Ollama, vLLM, or LM Studio. GovWren sends a `POST` to your address followed by `/chat/completions`.
 
 ```toml
 [assistant]
@@ -328,13 +362,32 @@ model = "the-model-to-ask"
 max_data_class = "internal"
 ```
 
-If the server needs a key, put it in the environment variable `GOVWREN_ASSISTANT_KEY`. A server on the same machine may use `http://localhost`; any other must use `https`.
+**Anthropic's API** (`anthropic`): GovWren calls Anthropic's Messages API. Put the API key in `GOVWREN_ASSISTANT_KEY`. A `url` points it at another server that speaks the same API instead.
 
-Restart the server. The description box appears on new requests, and **Summarize with the assistant** appears on reviews.
+```toml
+[assistant]
+provider = "anthropic"
+model = "claude-opus-5-5"
+max_data_class = "internal"
+```
+
+**Amazon Bedrock** (`bedrock`): GovWren calls Bedrock's Converse API in your region, so the agreements you have with AWS cover what it sends. The model may be a model ID, an inference profile ID, or an ARN. Give it a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, or AWS access keys in `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (and `AWS_SESSION_TOKEN` with temporary ones), which sign each request. Credentials from a shared AWS profile or single sign-on are not read directly: `aws configure export-credentials --format env` puts them in the environment.
+
+```toml
+[assistant]
+provider = "bedrock"
+region = "us-west-2"
+model = "the-model-or-inference-profile-id"
+max_data_class = "internal"
+```
+
+Keys come only from the environment, never from this file, and are sent only to the address the configuration gives. A server on the same machine may use `http://localhost`; any other must use `https`. GovWren sends no sampling temperature unless you set `temperature`, since many current models refuse one.
+
+Restart the server. The description box appears on new requests, and **Summarize with the assistant** appears on reviews. Ask GovWren waits for an administrator to turn it on under **Admin → Assistant**.
 
 ### Everything it is asked is kept
 
-Governance, auditors, and administrators see every exchange under **Assistant**: who asked, about what, exactly what was sent, and exactly what came back, including the ones that failed.
+Governance, auditors, and administrators see every exchange under **Assistant**: who asked, about what, exactly what was sent, and exactly what came back, including the ones that failed. A question asked of Ask GovWren is there with the sources it was sent. The page tells people their questions are kept.
 
 ![The assistant's log: each exchange with who asked, when, the model, and what was sent](images/assistant-log-light.webp "Everything asked of the assistant")
 
@@ -344,7 +397,8 @@ That an exchange happened is also in the history, so the log cannot be quietly s
 
 - An answer the assistant suggested is still your answer once you submit. Read it.
 - A summary can be wrong, and can leave out the one thing that matters. Decide from the packet.
-- Describe your data. Do not paste any of it into the description box.
+- Describe your data. Do not paste any of it into the description box, or into a question.
+- An answer from Ask GovWren is only as good as its sources. Open them before you rely on it. "No" or "I could not find that" from it is not a decision: ask the governance team.
 
 ## Keep it working
 

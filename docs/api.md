@@ -252,7 +252,7 @@ When particular fields are at fault, an `errors` list says which:
 | 404 | There is no such record, or you may not see it |
 | 409 | A conflict: someone else changed the record, or the action no longer applies, such as deciding a review that is already decided |
 | 422 | The request is not valid. See `errors` |
-| 429 | Too many failed sign-ins |
+| 429 | Too many at once: failed sign-ins, or questions to Ask GovWren |
 | 500 | An unexpected error |
 | 503 | The database is unavailable |
 
@@ -471,6 +471,16 @@ What a review returns depends on who asks. The requester never receives findings
 | DELETE | `/admin/branding/images/{kind}` | Admin | Remove a logo or tab icon |
 
 `kind` is `logo-light`, `logo-dark`, or `favicon`.
+
+### Ask GovWren
+
+| Method | Path | Who | What it does |
+|---|---|---|---|
+| POST | `/ask` | Signed in, if an administrator has turned it on for them | Answer a question from what the person may see, citing its sources. 404 while it is off |
+| GET | `/admin/assistant` | Admin | The assistant as configured, and whether Ask GovWren is on and for whom |
+| PUT | `/admin/assistant` | Admin | Turn Ask GovWren on or off, or change who may ask |
+
+The answer's `answer` is plain text, with each source cited as `[1]`, `[2]`; `sources` lists them by `n`, with `href`, the path of each in the web app, and `cited`. `left_out` counts records that bore on the question but hold data above what the assistant may be shown. A person may ask 30 questions an hour, and have two waiting at once; more answer 429.
 
 ## A worked example
 

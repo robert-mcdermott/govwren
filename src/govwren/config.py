@@ -9,11 +9,12 @@ from __future__ import annotations
 import os
 import re
 import tomllib
+import types
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from importlib import resources
 from pathlib import Path
-from typing import Any, get_type_hints
+from typing import Any, Union, get_args, get_origin, get_type_hints
 
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -101,21 +102,54 @@ class RegistryConfig:
         return bool(self.url)
 
 
+ASSISTANT_PROVIDERS = ("openai", "anthropic", "bedrock")
+AWS_REGION = re.compile(r"[a-z]{2}(-[a-z]+)+-\d{1,2}")
+
+
 @dataclass(frozen=True)
 class AssistantConfig:
-    """An optional assistant that drafts and summarizes. Off, and invisible, until an
-    address and a model are given. It may be any server that offers the chat completions
-    interface, including one running on your own machines."""
+    """An optional assistant that drafts, summarizes, and answers questions. Off, and
+    invisible, until a model is named and GovWren knows where to ask it (ADR-0011).
 
-    url: str = ""  # https://models.example.org/v1: /chat/completions is added to it
+    ``provider`` is the protocol: ``openai`` for any server that offers the chat completions
+    interface, including one on your own machines; ``anthropic`` for Anthropic's Messages
+    API; ``bedrock`` for Amazon Bedrock's Converse API."""
+
+    provider: str = "openai"
+    # openai: the API root, such as https://api.openai.com/v1 (/chat/completions is added).
+    # anthropic: empty for Anthropic's own service, or another server's root.
+    # bedrock: empty for the region's own endpoint, or a private endpoint's root.
+    url: str = ""
     model: str = ""
     key_env: str = "GOVWREN_ASSISTANT_KEY"
+    region: str = ""  # bedrock only, such as "us-west-2"
     # The most sensitive class of data a request may involve and still be shown to it.
     max_data_class: str = "internal"
+    max_tokens: int = 4000
+    timeout_seconds: int = 60
+    # Sent only when set: many current models refuse a sampling temperature.
+    temperature: float | None = None
 
     @property
     def enabled(self) -> bool:
-        return bool(self.url and self.model)
+        if not self.model or self.provider not in ASSISTANT_PROVIDERS:
+            return False
+        if self.provider == "openai":
+            return bool(self.url)
+        if self.provider == "bedrock":
+            return bool(self.region)
+        return True
+
+    @property
+    def endpoint(self) -> str:
+        """Where requests go: the configured address, or the provider's own."""
+        if self.url:
+            return self.url.rstrip("/")
+        if self.provider == "anthropic":
+            return "https://api.anthropic.com"
+        if self.provider == "bedrock" and AWS_REGION.fullmatch(self.region):
+            return f"https://bedrock-runtime.{self.region}.amazonaws.com"
+        return ""
 
 
 @dataclass(frozen=True)
@@ -259,6 +293,19 @@ def _build(
 
 
 def _convert(value: Any, kind: Any, *, from_env: bool) -> Any:
+    if get_origin(kind) in (Union, types.UnionType):  # such as float | None: None is the default
+        given = [each for each in get_args(kind) if each is not type(None)]
+        if len(given) == 1:
+            return _convert(value, given[0], from_env=from_env)
+    if kind is float:
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            return float(value)
+        if from_env:
+            try:
+                return float(str(value).strip())
+            except ValueError:
+                pass
+        raise ValueError("must be a number")
     if kind is bool:
         if isinstance(value, bool):
             return value
@@ -333,10 +380,22 @@ def _validate(config: Config, raw: Mapping[str, Any]) -> list[str]:
         )
 
     helper = config.assistant
-    if bool(helper.url) != bool(helper.model):
+    if helper.provider not in ASSISTANT_PROVIDERS:
+        problems.append(f"[assistant] provider must be one of: {', '.join(ASSISTANT_PROVIDERS)}")
+    elif helper.provider == "openai" and bool(helper.url) != bool(helper.model):
         problems.append("[assistant] needs both url and model, or neither")
+    elif helper.provider != "openai" and not helper.model:
+        problems.append(f"[assistant] provider {helper.provider} needs a model")
+    if helper.provider == "bedrock" and not AWS_REGION.fullmatch(helper.region):
+        problems.append('[assistant] provider bedrock needs a region, such as "us-west-2"')
     if helper.url and not _secure_or_local(helper.url):
         problems.append("[assistant] url must start with https://, unless it is on this machine")
+    if not 1 <= helper.max_tokens <= 64_000:
+        problems.append("[assistant] max_tokens must be between 1 and 64000")
+    if not 5 <= helper.timeout_seconds <= 600:
+        problems.append("[assistant] timeout_seconds must be between 5 and 600")
+    if helper.temperature is not None and not 0 <= helper.temperature <= 2:
+        problems.append("[assistant] temperature must be between 0 and 2, or left out")
     registry = config.registry.url
     if registry and not _secure_or_local(registry):
         problems.append("[registry] url must start with https://")

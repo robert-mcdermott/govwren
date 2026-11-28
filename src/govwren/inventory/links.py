@@ -203,9 +203,13 @@ def of(
         )
         if other is None or other_type is None:
             continue
-        if access.sight(session, principal, other_type, other, setting=setting) is None:
+        seen = access.sight(session, principal, other_type, other, setting=setting)
+        if seen is None:
             hidden += 1
             continue
+        shown = chip(other_type, other)
+        if seen == access.SUMMARY:
+            shown["data_class"] = None  # shown only to those who see the record in full
         entry = {
             "id": link.id,
             "relation": link.relation,
@@ -213,7 +217,7 @@ def of(
                 0 if forward else 1
             ],
             "note": link.note,
-            "record": chip(other_type, other),
+            "record": shown,
         }
         (outgoing if forward else incoming).append(entry)
     return {"outgoing": outgoing, "incoming": incoming, "hidden": hidden}

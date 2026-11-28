@@ -361,6 +361,35 @@
         "title": "AskBody",
         "type": "object"
       },
+      "AskSettingsBody": {
+        "properties": {
+          "audience": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          }
+        },
+        "title": "AskSettingsBody",
+        "type": "object"
+      },
       "Asking": {
         "properties": {
           "due_on": {
@@ -1825,6 +1854,21 @@
           "status"
         ],
         "title": "Progress",
+        "type": "object"
+      },
+      "QuestionBody": {
+        "properties": {
+          "question": {
+            "description": "The question, in the person's own words",
+            "maxLength": 2000,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "QuestionBody",
         "type": "object"
       },
       "Read": {
@@ -3941,6 +3985,71 @@
         ]
       }
     },
+    "/api/v1/admin/assistant": {
+      "get": {
+        "operationId": "assistant_settings_api_v1_admin_assistant_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Assistant Settings Api V1 Admin Assistant Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The assistant as configured, and Ask GovWren's switch",
+        "tags": [
+          "integration"
+        ]
+      },
+      "put": {
+        "description": "``audience`` is ``everyone`` or ``staff``: governance, reviewers, auditors, and\nadministrators. Ask GovWren does nothing unless an assistant is configured.",
+        "operationId": "change_assistant_settings_api_v1_admin_assistant_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskSettingsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Change Assistant Settings Api V1 Admin Assistant Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turn Ask GovWren on or off, or change who may ask",
+        "tags": [
+          "integration"
+        ]
+      }
+    },
     "/api/v1/admin/branding": {
       "get": {
         "operationId": "show_api_v1_admin_branding_get",
@@ -4520,6 +4629,48 @@
         "summary": "Change an agreement",
         "tags": [
           "inventory"
+        ]
+      }
+    },
+    "/api/v1/ask": {
+      "post": {
+        "description": "Only where an assistant is configured and an administrator has turned Ask GovWren on;\notherwise 404. GovWren finds the records and policies that bear on the question, among\nthose the person may see, and the assistant answers from them. The answer cites its\nsources as [1], [2], and ``sources`` lists them with where each can be read. Nothing is\nchanged but the record that the question was asked.",
+        "operationId": "ask_question_api_v1_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Ask Question Api V1 Ask Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask GovWren a question",
+        "tags": [
+          "integration"
         ]
       }
     },

@@ -12,6 +12,8 @@ The short version:
 
 Home has a card with that question. Type the name of a tool and choose **Look it up**. You land in the catalog, filtered to what you typed.
 
+If your organization has turned it on, **Ask GovWren** in the menu answers questions in your own words, such as "Is the enterprise chat assistant approved for patient data?" or "What does our policy say about using AI in publications?" It answers only from what you can see, and lists the catalog entries, records, and policy sections it used, so that you can check. Its answer is not a decision: when it cannot answer, or you are unsure, ask the governance team.
+
 Home also lists what is **Waiting on you**: requests you have not finished, questions from reviewers, and conditions you own, with anything overdue first. The bell in the top bar holds your notices.
 
 ![Home for a researcher: a search box for tools, and the things waiting on them](images/home-member-light.webp "Home, for a researcher")

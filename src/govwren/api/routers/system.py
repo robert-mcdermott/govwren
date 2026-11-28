@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from govwren import TAGLINE, __version__, jobs, mail
+from govwren import ask as asking
 from govwren.access.policy import current
 from govwren.api.common import database, envelope, reading
 from govwren.api.problems import problem
@@ -49,6 +50,7 @@ def meta(request: Request) -> dict[str, Any]:
     with reading(request) as session:
         brand = branding.public_view(branding.load(session))
         demo = demo_marker(session)
+        ask_for = asking.audience(session, request.app.state.config.assistant)
     return envelope(
         {
             "product": {"name": brand["product_name"], "tagline": TAGLINE},
@@ -61,6 +63,8 @@ def meta(request: Request) -> dict[str, Any]:
             "mail": request.app.state.config.mail.enabled,
             # Absent unless one is configured, so that nothing in the app mentions it.
             "assistant": request.app.state.config.assistant.enabled,
+            # Who may use Ask GovWren ("everyone" or "staff"), or null when it is off.
+            "ask": ask_for,
             # A demo says so, and names the sample people its sign-in page offers.
             "demo": {"built_on": demo["built_on"], "accounts": demo["accounts"]} if demo else None,
         }

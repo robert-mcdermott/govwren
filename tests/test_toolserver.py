@@ -16,6 +16,7 @@ from govwren.db.engine import Database
 from govwren.db.models import UseCase
 from tests.people import People
 from tests.test_changes import linked
+from tests.test_policies import TEXT, in_force
 
 Clients = Callable[[str | None], TestClient]
 pytestmark = pytest.mark.usefixtures("program")
@@ -71,8 +72,9 @@ def test_the_protocol(as_role: Clients) -> None:
     listed = toolserver.handle(call, {"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
     assert listed is not None
     names = [tool["name"] for tool in listed["result"]["tools"]]
-    assert names == ["search", "get_record", "check_reference", "catalog", "my_work",
-                     "request_form", "draft_request", "update_draft"]  # fmt: skip
+    assert names == ["search", "get_record", "check_reference", "catalog", "policies",
+                     "read_policy", "my_work", "request_form", "draft_request",
+                     "update_draft"]  # fmt: skip
     assert all(tool["inputSchema"]["type"] == "object" for tool in listed["result"]["tools"])
     # Nothing an assistant could use to submit, decide, or change a record.
     assert not any(word in " ".join(names) for word in ("submit", "decide", "approve", "delete"))
@@ -118,6 +120,30 @@ def test_an_assistant_reads_what_its_account_may(
     outsider = _caller(as_role, "reviewer", "read")  # the tools show no more than the account sees
     hidden, _ = _ask(outsider, "get_record", ref=use)
     assert hidden["sight"] == "summary" and "data_class" not in hidden
+
+
+def test_an_assistant_reads_the_policies_in_force_and_no_drafts(
+    as_role: Clients, db: Database, people: People
+) -> None:
+    from govwren.assurance import policies
+    from tests.test_review import who
+
+    ref = in_force(db, people)
+    governance = who(db, people, "governance")
+    with db.write(governance.actor) as session:
+        draft = policies.create(session, governance, {"title": "Not yet", "body": "Draft words."})
+        draft_ref = draft.ref
+    for role in ("member", "governance"):
+        call = _caller(as_role, role, "read")
+        listed, failed = _ask(call, "policies")
+        assert not failed and [p["ref"] for p in listed] == [ref], role
+        read, failed = _ask(call, "read_policy", ref=ref.lower())
+        assert not failed and read["text"] == TEXT and read["version"] == 1
+        assert read["open"] == f"https://ai.example.org/policies/{ref}"
+        said, failed = _ask(call, "read_policy", ref=draft_ref)
+        assert failed and "Draft words" not in said, role
+    said, failed = _ask(call, "read_policy", ref="POL-9999")
+    assert failed and said == "There is no such policy."
 
 
 def test_an_assistant_drafts_and_a_person_submits(

@@ -116,7 +116,8 @@ Version 0.9.0 takes a request from "may I use this?" to a recorded decision, kee
 - **Signals:** an evaluation harness or a monitor pushes a result onto a record, where it is kept as evidence and its owners are told of a failure.
 - **A tool server for AI assistants:** a person's own assistant can read GovWren and draft a request for them. It cannot submit or decide.
 - **Model details from your registry,** if you name one: read once a day, and shown as suggestions that a person accepts or dismisses.
-- **An optional assistant,** off and invisible unless you configure it: it suggests answers on the request form and summarizes a review, with every exchange kept.
+- **An optional assistant,** off and invisible unless you configure it: it suggests answers on the request form and summarizes a review, with every exchange kept. It reaches a model through the chat completions interface (OpenAI, a gateway, or a server on your own machines), Anthropic's API, or Amazon Bedrock.
+- **Ask GovWren:** once an administrator turns it on, anyone asks in their own words, "is this tool approved for patient data?", and gets a short answer drawn only from the records and policies they may see, citing each one.
 
 **Running it**
 

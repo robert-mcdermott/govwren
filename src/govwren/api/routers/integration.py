@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field
 
+from govwren import ask as asking
 from govwren import assistant
 from govwren.access.policy import current
 from govwren.api.common import database, envelope, reading, writing
@@ -242,6 +243,51 @@ def assistant_summary(request: Request, ref: str) -> Any:
     with writing(request, principal.actor) as session:
         found = assistant.finish_summary(session, principal, config, prepared, answer, error)
     return _answered(request, found)
+
+
+class QuestionBody(BaseModel):
+    question: str = Field(max_length=2000, description="The question, in the person's own words")
+
+
+@router.post("/ask", summary="Ask GovWren a question")
+def ask_question(request: Request, body: QuestionBody) -> Any:
+    """Only where an assistant is configured and an administrator has turned Ask GovWren on;
+    otherwise 404. GovWren finds the records and policies that bear on the question, among
+    those the person may see, and the assistant answers from them. The answer cites its
+    sources as [1], [2], and ``sources`` lists them with where each can be read. Nothing is
+    changed but the record that the question was asked."""
+    principal = current(request)
+    config = request.app.state.config.assistant
+    with asking.in_flight(principal) as waiting:
+        with reading(request) as session:
+            prepared = asking.prepare(session, principal, config, body.question, waiting)
+        answer, error = assistant.call(config, prepared, _ask(request))  # no session is open
+        with writing(request, principal.actor) as session:
+            found = asking.finish(session, principal, config, prepared, answer, error)
+    return _answered(request, found)
+
+
+class AskSettingsBody(BaseModel):
+    enabled: bool | None = None
+    audience: str | None = Field(default=None, max_length=40)
+
+
+@router.get("/admin/assistant", summary="The assistant as configured, and Ask GovWren's switch")
+def assistant_settings(request: Request) -> dict[str, Any]:
+    config = request.app.state.config.assistant
+    with reading(request) as session:
+        return envelope(asking.admin_view(session, config))
+
+
+@router.put("/admin/assistant", summary="Turn Ask GovWren on or off, or change who may ask")
+def change_assistant_settings(request: Request, body: AskSettingsBody) -> dict[str, Any]:
+    """``audience`` is ``everyone`` or ``staff``: governance, reviewers, auditors, and
+    administrators. Ask GovWren does nothing unless an assistant is configured."""
+    principal = current(request)
+    config = request.app.state.config.assistant
+    with writing(request, principal.actor) as session:
+        asking.change(session, principal, body.model_dump(exclude_none=True))
+        return envelope(asking.admin_view(session, config))
 
 
 @router.get("/assistant/exchanges", summary="What has been asked of the assistant")

@@ -6,7 +6,7 @@ import { apply, setOrganizationPalette } from "./core/prefs.js";
 import { fallback, route, start } from "./core/router.js";
 import { can, setSession } from "./core/session.js";
 import { openPalette } from "./components/cmdk.js";
-import { setAssistant } from "./components/assistant.js";
+import { setAsk, setAssistant } from "./components/assistant.js";
 import { applyTerms } from "./components/record.js";
 import { commands, findRecords, mountShell } from "./components/shell.js";
 import { emptyState } from "./components/ui.js";
@@ -19,6 +19,7 @@ function applyBranding(meta) {
   setProduct(meta.branding.product_name);
   applyTerms(meta.branding.terms);
   setAssistant(meta.assistant);
+  setAsk(meta.ask, meta.branding.product_name);
   setOrganizationPalette(meta.branding.palette);
   document.getElementById("favicon").href = meta.branding.favicon || "/img/wren-mark.svg";
 }
@@ -59,6 +60,7 @@ async function boot() {
   route("/account/tokens", page("integration", "tokensPage"));
   route("/reviews", page("reviews", "reviews"));
   route("/catalog", page("catalog", "catalog"));
+  if (meta.assistant) route("/ask", page("ask", "askPage"));
   route("/evidence", page("evidence", "evidencePage"));
   route("/assessments/:ref/:template", page("assessment", "assessmentPage"));
   route("/units/:id/report", page("portfolio", "unitReportPage"));
@@ -108,6 +110,7 @@ async function boot() {
     route("/admin/appearance", page("admin-appearance", "adminAppearance"));
     route("/admin/sso", page("admin-sso", "adminSso"));
     route("/admin/email", page("admin-email", "adminEmail"));
+    if (meta.assistant) route("/admin/assistant", page("admin-assistant", "adminAssistant"));
     route("/admin/jobs", page("admin-jobs", "adminJobs"));
     route("/admin/operations", page("admin-operations", "adminOperations"));
     route("/admin/webhooks", page("integration", "adminWebhooks"));

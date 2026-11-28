@@ -9,7 +9,7 @@ import { can, session } from "../core/session.js";
 import { mode, setMode } from "../core/prefs.js";
 import { openAppearance } from "./appearance.js";
 import { openPalette } from "./cmdk.js";
-import { assistantOn } from "./assistant.js";
+import { askName, askOn, assistantOn } from "./assistant.js";
 import { TYPES, UNIT } from "./record.js";
 import { avatar } from "./ui.js";
 
@@ -19,6 +19,7 @@ export const NAV = [
     items: [
       { href: "/", label: "Home", iconName: "home", exact: true },
       { href: "/catalog", label: "Catalog", iconName: "catalog" },
+      { href: "/ask", label: "Ask", iconName: "ask", only: "ask" },
     ],
   },
   {
@@ -76,6 +77,7 @@ export const NAV = [
       { href: "/admin/appearance", label: "Appearance", iconName: "appearance", when: "admin" },
       { href: "/admin/sso", label: "Single sign-on", iconName: "key", when: "admin" },
       { href: "/admin/email", label: "Email", iconName: "mail", when: "admin" },
+      { href: "/admin/assistant", label: "Assistant", iconName: "ask", when: "admin", only: "assistant" },
       { href: "/admin/operations", label: "Operations", iconName: "monitor", when: "admin" },
       { href: "/admin/jobs", label: "Scheduled work", iconName: "history", when: "admin" },
       { href: "/admin/webhooks", label: "Webhooks", iconName: "external", when: "admin" },
@@ -87,8 +89,10 @@ export function visibleNav() {
   const may = (when) => !when || [when].flat().some((permission) => can(permission));
   // The kinds of record and units go by the organization's own words, if it has them.
   const own = { "/use-cases": TYPES.use_case.plural, "/systems": TYPES.system.plural, "/models": TYPES.model.plural,
-    "/datasets": TYPES.dataset.plural, "/vendors": TYPES.vendor.plural, "/admin/units": UNIT.plural, "/my-unit": `My ${UNIT.label.toLowerCase()}` };
-  return NAV.map((group) => ({ ...group, items: group.items.filter((item) => may(item.when) && (!item.only || (item.only === "assistant" && assistantOn()))).map((item) => ({ ...item, label: own[item.href] ?? item.label })) }))
+    "/datasets": TYPES.dataset.plural, "/vendors": TYPES.vendor.plural, "/admin/units": UNIT.plural, "/my-unit": `My ${UNIT.label.toLowerCase()}`,
+    "/ask": askName() };
+  const offered = (only) => !only || (only === "assistant" ? assistantOn() : only === "ask" ? askOn() : false);
+  return NAV.map((group) => ({ ...group, items: group.items.filter((item) => may(item.when) && offered(item.only)).map((item) => ({ ...item, label: own[item.href] ?? item.label })) }))
     .filter((group) => group.items.length);
 }
 
