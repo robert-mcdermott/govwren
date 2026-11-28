@@ -27,7 +27,7 @@ export function adminAssistant(main) {
               ["Key", data.key_set ? `Set, in ${data.key_env}` : `None, as ${data.key_env} is empty. A server on your own machines may need none.`],
               ["Most sensitive data it may be shown", data.max_data_class_label],
             ]),
-            h("p", { class: "subtle" }, "These are set under ", h("code", {}, "[assistant]"), " in the configuration file. It suggests answers on the request form and summarizes reviews; everything asked of it is kept under Governance → Assistant."))
+            h("p", { class: "subtle" }, "These are set under ", h("code", {}, "[assistant]"), ` in the configuration file. It suggests answers on the request form, summarizes reviews, and answers questions in ${askName()} when that is on. Everything asked of it is kept under Governance → Assistant.`))
           : h("p", {}, "No assistant is configured. Name a server and a model under ", h("code", {}, "[assistant]"), " in the configuration file, then restart GovWren."));
 
       const enabled = checkbox(`Let people use ${askName()}`, { checked: data.ask.enabled,
