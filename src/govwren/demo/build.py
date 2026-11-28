@@ -26,6 +26,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from govwren import ask
 from govwren.access.principal import Grant, Principal
 from govwren.assurance import assessments, frameworks, policies, risks
 from govwren.assurance import controls as safeguards
@@ -454,6 +455,9 @@ class Builder:
             session, SETTING,
             {"seed": self.seed, "built_on": self.end.date().isoformat(), "accounts": sample},
         )  # fmt: skip
+        # Ask GovWren is on, for anyone who signs in, wherever an assistant is configured: a
+        # demonstration should show it. An administrator can turn it off as anywhere else.
+        settings.put(session, ask.SETTING, {"enabled": True, "audience": "everyone"})
         self.sample = sample
 
     # --- Vendors and the catalog --------------------------------------------------------

@@ -87,6 +87,10 @@ class Prepared:
     subject: str | None
     messages: list[dict[str, str]]
     wanted: set[str] = field(default_factory=set)  # for suggested answers: the questions asked
+    # For Ask GovWren: the question, the sources sent, and how many records were left out.
+    question: str = ""
+    sources: list[dict[str, Any]] = field(default_factory=list)
+    withheld: int = 0
 
 
 def call(config: AssistantConfig, prepared: Prepared, ask: Ask) -> tuple[str, str | None]:

@@ -16,6 +16,8 @@
       "status"
     ],
     "POST /api/v1/actions/{ref}/close": [],
+    "GET /api/v1/admin/assistant": [],
+    "PUT /api/v1/admin/assistant": [],
     "GET /api/v1/admin/branding": [],
     "PUT /api/v1/admin/branding": [],
     "POST /api/v1/admin/branding/check": [],
@@ -31,6 +33,7 @@
     "POST /api/v1/admin/webhooks/{webhook_id}/test": [],
     "DELETE /api/v1/agreements/{agreement_id}": [],
     "PATCH /api/v1/agreements/{agreement_id}": [],
+    "POST /api/v1/ask": [],
     "GET /api/v1/assessments/{ref}/{template}": [],
     "PUT /api/v1/assessments/{ref}/{template}": [],
     "POST /api/v1/assessments/{ref}/{template}/review": [],

@@ -41,6 +41,11 @@ class Stock:
 
 @pytest.fixture
 def stock(db: Database, people: People) -> Stock:
+    return make_stock(db, people)
+
+
+def make_stock(db: Database, people: People) -> Stock:
+    """A vendor, two systems, and use cases that different people see differently."""
     member, governance = who(db, people, "member"), who(db, people, "governance")
     with db.write(ME.actor) as session:
         vendor = records.create(
