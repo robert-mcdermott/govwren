@@ -14,3 +14,4 @@ Each record captures one significant decision: the situation, what was decided, 
 | [0008](0008-accounts-and-single-sign-on.md) | Local accounts, and single sign-on with OpenID Connect | Accepted |
 | [0009](0009-documentation-toolchain.md) | Documentation site and screenshots with Node and no packages | Accepted |
 | [0010](0010-deployment-file-program-database.md) | The deployment in a file, the program in the database | Accepted |
+| [0011](0011-assistant-providers-over-plain-http.md) | The assistant's providers, spoken over plain HTTP | Accepted |

@@ -351,7 +351,9 @@ Descriptions and review notes are not the data itself. But a description of a st
 
 ### Switch it on
 
-GovWren can use any model server that offers the chat completions interface: it sends a `POST` to your address followed by `/chat/completions`. Most model servers offer this, including ones you run yourself.
+GovWren speaks three protocols, named by `provider`. It needs no software from any of these vendors: it speaks each one over plain HTTP.
+
+**Any server that offers the chat completions interface** (`openai`, the default): OpenAI, most gateways, and servers you run yourself, such as Ollama, vLLM, or LM Studio. GovWren sends a `POST` to your address followed by `/chat/completions`.
 
 ```toml
 [assistant]
@@ -360,7 +362,26 @@ model = "the-model-to-ask"
 max_data_class = "internal"
 ```
 
-If the server needs a key, put it in the environment variable `GOVWREN_ASSISTANT_KEY`. A server on the same machine may use `http://localhost`; any other must use `https`.
+**Anthropic's API** (`anthropic`): GovWren calls Anthropic's Messages API. Put the API key in `GOVWREN_ASSISTANT_KEY`. A `url` points it at another server that speaks the same API instead.
+
+```toml
+[assistant]
+provider = "anthropic"
+model = "claude-opus-5-5"
+max_data_class = "internal"
+```
+
+**Amazon Bedrock** (`bedrock`): GovWren calls Bedrock's Converse API in your region, so the agreements you have with AWS cover what it sends. The model may be a model ID, an inference profile ID, or an ARN. Give it a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, or AWS access keys in `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (and `AWS_SESSION_TOKEN` with temporary ones), which sign each request. Credentials from a shared AWS profile or single sign-on are not read directly: `aws configure export-credentials --format env` puts them in the environment.
+
+```toml
+[assistant]
+provider = "bedrock"
+region = "us-west-2"
+model = "the-model-or-inference-profile-id"
+max_data_class = "internal"
+```
+
+Keys come only from the environment, never from this file, and are sent only to the address the configuration gives. A server on the same machine may use `http://localhost`; any other must use `https`. GovWren sends no sampling temperature unless you set `temperature`, since many current models refuse one.
 
 Restart the server. The description box appears on new requests, and **Summarize with the assistant** appears on reviews. Ask GovWren waits for an administrator to turn it on under **Admin → Assistant**.
 

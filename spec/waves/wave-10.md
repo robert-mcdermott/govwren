@@ -13,7 +13,8 @@ The wave is done when, on a fresh checkout:
 3. Nothing is sent to the assistant that the person asking may not see, nor any record holding data above the assistant's data-class limit. Both are tested.
 4. Every question is kept, with what was sent and what came back, where the assistant's other exchanges are kept. A person may ask a limited number of questions an hour.
 5. Another assistant connected through the tool server can list and read the policies in force.
-6. The suite passes on both databases, and the accessibility audit and keyboard check pass over every screen, the new ones included.
+6. The assistant can be reached through Anthropic's API and through Amazon Bedrock as well as through the chat completions interface, with nothing added to GovWren's dependencies.
+7. The suite passes on both databases, and the accessibility audit and keyboard check pass over every screen, the new ones included.
 
 ## Slices
 
@@ -22,7 +23,8 @@ The wave is done when, on a fresh checkout:
 | 1 | Answering | Finding what bears on a question among the records, catalog, policies, and the person's own work, within what they may see and the data-class limit; an answer that cites its sources; the administrator's switch and who may ask; every exchange kept; a limit on questions an hour | ☑ |
 | 2 | Ask GovWren in the app | A page to ask on, with each answer's sources linked; the assistant's administration page; the way in from the menu and the command palette | ☑ |
 | 3 | Policies for other assistants | The tool server lists and reads policies in force | ☑ |
-| 4 | Release prep | Guides and the handbook, screenshots, a look at what the new surface exposes, changelog, release | ☐ |
+| 4 | Anthropic and Bedrock | The assistant speaks Anthropic's Messages API and Amazon Bedrock's Converse API beside the chat completions interface, over plain HTTP, with a Bedrock API key or signed AWS access keys; no sampling temperature unless one is set | ☑ |
+| 5 | Release prep | Guides and the handbook, screenshots, a look at what the new surface exposes, changelog, release | ☐ |
 
 ## How it works
 
@@ -58,3 +60,4 @@ This needs nothing of the model but the chat completions interface it already us
 | 2026-11-27 | The accessibility audit and keyboard check start their demo with an assistant named at an address nothing listens on, so that the assistant's screens exist to be walked without asking it anything. An answered question is audited by the assistant's screenshot script, which has a stand-in model to answer. |
 | 2026-11-27 | Tried on the demo with the model the developer's demo uses: answers took under a second, cited correctly, said plainly when a tool was approved only for public data, and refused an instruction hidden in the question. |
 | 2026-11-27 | Reviewed by someone who had not written it, against the eight guarantees above. Five findings, all fixed with tests; two were in older code, a use case's data class shown in a link to someone who sees it only in summary, and a lost request still listed as waiting. See `spec/reviews/2026-11-ask-govwren-review.md`. |
+| 2026-11-27 | Anthropic and Bedrock added before release, at the user's request, after comparing with how a sibling project reaches models: protocols over plain HTTP, no SDKs. See ADR-0011. Found on the way: current models from more than one vendor refuse a sampling temperature, which GovWren had always sent, so it is now sent only when set. |

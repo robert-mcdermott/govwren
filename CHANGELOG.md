@@ -12,9 +12,13 @@ may see. It is off until an administrator turns it on.
 
 ### Upgrading from 0.9.0
 
-Nothing to do: the database is unchanged, and so is the configuration file. Ask GovWren
-stays off until an administrator turns it on under **Admin → Assistant**, and is there only
-where an assistant is configured.
+Nothing to do: the database is unchanged, and a configuration file from 0.9.0 works as it
+is. Ask GovWren stays off until an administrator turns it on under **Admin → Assistant**,
+and is there only where an assistant is configured.
+
+One thing behaves differently: the assistant no longer sends a sampling temperature of 0.2,
+since many current models refuse one. To keep it, set `temperature = 0.2` under
+`[assistant]`.
 
 ### Added
 
@@ -30,12 +34,20 @@ where an assistant is configured.
   turns Ask GovWren on or off, for everyone or only for those who run the program.
 - **Two tools for other assistants:** the tool server lists the policies in force and reads
   one, never a draft.
+- **The assistant reaches Anthropic's API and Amazon Bedrock** as well as any server that
+  offers the chat completions interface. `[assistant] provider` names the protocol:
+  `openai`, `anthropic`, or `bedrock`. Bedrock takes a Bedrock API key or AWS access keys,
+  which sign each request. Nothing is added to GovWren's dependencies: each protocol is
+  spoken over plain HTTP (ADR-0011). New settings: `provider`, `region`, `max_tokens`,
+  `timeout_seconds`, and `temperature`.
 - `POST /api/v1/ask`, and `GET` and `PUT /api/v1/admin/assistant`. `/api/v1/meta` says who
   may use Ask GovWren. Each item of `/api/v1/me/work` says, as `about`, which use case it
   concerns. A question asked too often answers 429.
 
 ### Changed
 
+- **No sampling temperature is sent unless one is set**, so that current models that refuse
+  one can be used.
 - The accessibility audit and the keyboard check start their demo with an assistant named,
   so that the assistant's screens are walked too.
 

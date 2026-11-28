@@ -20,6 +20,8 @@ export function adminAssistant(main) {
         data.configured
           ? h("div", { class: "stack" },
             facts([
+              ["Speaks", data.provider],
+              ...(data.region ? [["Region", data.region]] : []),
               ["Server", data.server],
               ["Model", data.model],
               ["Key", data.key_set ? `Set, in ${data.key_env}` : `None, as ${data.key_env} is empty. A server on your own machines may need none.`],

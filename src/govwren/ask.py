@@ -49,6 +49,11 @@ AUDIENCES = {
     "everyone": "Everyone signed in",
     "staff": "Only those who run the program: governance, reviewers, auditors, and administrators",
 }
+PROVIDER_WORDS = {
+    "openai": "Chat completions interface",
+    "anthropic": "Anthropic Messages API",
+    "bedrock": "Amazon Bedrock",
+}
 PURPOSE = "ask"
 PER_HOUR = 30
 AT_ONCE = 2  # questions one person may have waiting on the model at the same time
@@ -125,10 +130,21 @@ def admin_view(session: Session, config: AssistantConfig) -> dict[str, Any]:
     """The assistant as configured, and the switch, for an administrator."""
     return {
         "configured": config.enabled,
-        "server": config.url or None,
+        "provider": PROVIDER_WORDS.get(config.provider, config.provider),
+        "region": config.region or None,
+        "server": config.endpoint or None,
         "model": config.model or None,
         "key_env": config.key_env,
-        "key_set": bool(os.environ.get(config.key_env)),
+        "key_set": bool(
+            os.environ.get(config.key_env)
+            or (
+                config.provider == "bedrock"
+                and (
+                    os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
+                    or os.environ.get("AWS_ACCESS_KEY_ID")
+                )
+            )
+        ),
         "max_data_class": config.max_data_class,
         "max_data_class_label": vocab.labels(session, "data_classes").get(
             config.max_data_class, config.max_data_class
