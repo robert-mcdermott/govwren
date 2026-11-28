@@ -191,6 +191,7 @@ GovWren includes an optional tool server for assistants. It speaks the Model Con
 |---|---|
 | Search records, and read one | Submit a request |
 | Look a tool up in the catalog | Approve, decline, or decide anything |
+| List the policies in force, and read one | Read a policy that is still a draft |
 | Ask the checkpoint whether a reference is approved | Change a record |
 | See what is waiting on the person | See anything the person cannot |
 | Read the request form's questions | |

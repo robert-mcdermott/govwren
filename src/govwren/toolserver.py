@@ -98,6 +98,21 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": _schema({"query": {"type": "string", "description": "A tool's name"}}),
     },
     {
+        "name": "policies",
+        "description": "The organization's policies in force: each one's reference, title, "
+        "summary, and version. Use read_policy to read one. Use these to answer 'what are the "
+        "rules on X?', and say which policy and version you quote.",
+        "inputSchema": _schema({}),
+    },
+    {
+        "name": "read_policy",
+        "description": "Read a policy in force by its reference, such as POL-0003: the text of "
+        "the version in force, its owner, and when it is next reviewed.",
+        "inputSchema": _schema(
+            {"ref": {"type": "string", "description": "A policy's reference"}}, ["ref"]
+        ),
+    },
+    {
         "name": "my_work",
         "description": "What is waiting on the person: reviews to do, questions to answer, "
         "conditions due, records to confirm.",
@@ -170,6 +185,26 @@ def run_tool(call: Call, name: str, arguments: dict[str, Any], base: str = "") -
         return _data(call("GET", f"/api/v1/checkpoint/{ref}", query, None))
     if name == "catalog":
         return _data(call("GET", "/api/v1/catalog", {"q": arguments.get("query")}, None))
+    if name == "policies":
+        listed = _data(call("GET", "/api/v1/policies", None, None))
+        return [
+            {key: policy.get(key) for key in ("ref", "title", "summary", "version", "review_on")}
+            for policy in listed
+            if policy.get("status") == "in_force"  # governance sees drafts too: not these
+        ]
+    if name == "read_policy":
+        ref = urllib.parse.quote(str(arguments.get("ref", "")).strip().upper())
+        found = _data(
+            call("GET", f"/api/v1/policies/{ref}", None, None), "There is no such policy."
+        )
+        if found.get("status") != "in_force" or not found.get("body"):
+            raise ToolError(f"{ref} is not a policy in force.")
+        return {
+            **{key: found.get(key) for key in ("ref", "title", "summary", "version", "owner")},
+            "next_review": found.get("review_on"),
+            "text": found["body"],
+            "open": f"{base.rstrip('/')}/policies/{ref}" if base else "",
+        }
     if name == "my_work":
         return _data(call("GET", "/api/v1/me/work", None, None))
     if name == "request_form":

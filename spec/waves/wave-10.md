@@ -21,7 +21,7 @@ The wave is done when, on a fresh checkout:
 |---|---|---|---|
 | 1 | Answering | Finding what bears on a question among the records, catalog, policies, and the person's own work, within what they may see and the data-class limit; an answer that cites its sources; the administrator's switch and who may ask; every exchange kept; a limit on questions an hour | ☑ |
 | 2 | Ask GovWren in the app | A page to ask on, with each answer's sources linked; the assistant's administration page; the way in from the menu and the command palette | ☑ |
-| 3 | Policies for other assistants | The tool server lists and reads policies in force | ☐ |
+| 3 | Policies for other assistants | The tool server lists and reads policies in force | ☑ |
 | 4 | Release prep | Guides and the handbook, screenshots, a look at what the new surface exposes, changelog, release | ☐ |
 
 ## How it works
