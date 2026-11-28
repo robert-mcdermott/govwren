@@ -535,6 +535,7 @@ GovWren becomes the center of the program when the processes around it ask for i
 | **A tool server for AI assistants** | A person's own AI assistant can read GovWren and draft a request for them. It cannot submit or decide |
 | **The model registry** | If you name one, GovWren reads model details from it once a day and shows them as suggestions for a person to accept |
 | **An assistant inside GovWren** | Optional and off by default. It suggests answers on the request form and summarizes a review for the people deciding it. It never decides |
+| **Ask GovWren** | Once an administrator turns it on: anyone asks in their own words and gets a short answer from the records and policies they may see, citing each one |
 
 **Where to read more:** [Connecting other systems](connecting.md) has recipes for purchasing, ethics review, data access, tickets, and chat, with example programs.
 
@@ -590,6 +591,9 @@ When it comes to light, register it. In the first campaign, treat it as an amnes
 
 **Does GovWren replace our policy?**
 No. It holds your policy's text and versions, records who has acknowledged it, and applies the rules you write. The policy is still yours to write and approve.
+
+**Can people just ask GovWren?**
+Yes, if you configure an assistant and an administrator turns on Ask GovWren under **Admin → Assistant**. People ask in their own words, "is the enterprise chat assistant approved for patient data?", and get a short answer drawn from the records and policies they may see, with each source linked. GovWren finds the sources and the model only writes the answer, so it never sees a record the person could not open themselves, nor one above the data class you allow it. Its answers are not decisions. Turn it on first for the people who run the program, read what it says for a few weeks in the assistant's log, then open it to everyone. See [Ask GovWren](connecting.md#ask-govwren).
 
 **Should sensitive data ever be entered into GovWren?**
 No. Forms ask people to describe their data, not paste it. GovWren holds descriptions, decisions, and evidence about uses of AI, not the data the AI works on.

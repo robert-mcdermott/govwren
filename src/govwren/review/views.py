@@ -377,7 +377,14 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     me = principal.account_id
 
-    def add(kind: str, title: str, detail: str, href: str, due: date | None = None) -> None:
+    def add(
+        kind: str,
+        title: str,
+        detail: str,
+        href: str,
+        due: date | None = None,
+        about: str | None = None,  # the use case it concerns, if it is about one
+    ) -> None:
         items.append(
             {
                 "kind": kind,
@@ -386,11 +393,13 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
                 "href": href,
                 "due_on": due,
                 "overdue": bool(due and due < today()),
+                "about": about,
             }
         )
 
     for card in queue(session, principal):
         name, href = card["subject"]["name"], f"/reviews?open={card['ref']}"
+        about = card["subject"]["ref"]
         if card["status"] == "triage" and card["needs_me"]:
             add(
                 "triage",
@@ -398,11 +407,15 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
                 "A new request, waiting to be routed",
                 href,
                 card["due_on"],
+                about,
             )
         elif card["status"] == "ready" and card["needs_me"] and not card["my_tasks"]:
-            add("decide", f"Decide: {name}", "Every review is finished", href, card["due_on"])
+            add(
+                "decide", f"Decide: {name}", "Every review is finished", href, card["due_on"], about
+            )
         for function in card["my_tasks"]:
-            add("task", f"{function} review: {name}", "Record your finding", href, card["due_on"])
+            add("task", f"{function} review: {name}", "Record your finding", href,
+                card["due_on"], about)  # fmt: skip
 
     if me is not None:
         owned = select(RecordOwner.record_id).where(
@@ -410,11 +423,14 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
             RecordOwner.account_id == me,
             RecordOwner.kind != "contact",
         )
-        mine = list(
-            session.scalars(
+        mine = [
+            use_case
+            for use_case in session.scalars(
                 select(UseCase).where((UseCase.created_by == me) | UseCase.id.in_(owned))
             )
-        )
+            # Who began a request and is no longer named on it may have lost sight of it.
+            if access.sight(session, principal, USE_CASE, use_case) is not None
+        ]
         drafts = set(session.scalars(select(IntakeDraft.use_case_id)))
         confirming = {
             review.subject_id: review
@@ -433,6 +449,7 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
                     f"Describe the change: {use_case.name}",
                     "Correct the answers that are different now, and submit them",
                     f"/use-cases/{use_case.ref}/request",
+                    about=use_case.ref,
                 )
             elif use_case.id in confirming:
                 add(
@@ -443,6 +460,7 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
                     else "The approval has lapsed",
                     f"/use-cases/{use_case.ref}/request",
                     confirming[use_case.id].due_on,
+                    use_case.ref,
                 )
             elif use_case.status == "returned":
                 add(
@@ -450,6 +468,7 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
                     f"Answer a question: {use_case.name}",
                     "Governance needs something from you",
                     f"/use-cases/{use_case.ref}",
+                    about=use_case.ref,
                 )
             elif use_case.status == "draft" and use_case.id in drafts:
                 add(
@@ -457,6 +476,7 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
                     f"Finish your request: {use_case.name}",
                     "Not submitted yet",
                     f"/use-cases/{use_case.ref}/request",
+                    about=use_case.ref,
                 )
         names = {u.id: u for u in mine}
         open_conditions = session.scalars(
@@ -474,6 +494,7 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
                 f"A condition on {use_case.name}",
                 f"/use-cases/{use_case.ref}",
                 condition.due_on,
+                use_case.ref,
             )
     from govwren.db.models import RiskAcceptance, SpotCheck
     from govwren.oversight import actions, campaigns, exceptions, incidents
@@ -487,7 +508,7 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
         subject = service.subject_of(session, its_review)
         add("acceptance", f"Accept the risk, or decline to: {subject.name}",
             "The rules require a named person to accept it", f"/reviews?open={its_review.ref}",
-            its_review.due_on)  # fmt: skip
+            its_review.due_on, subject.ref)  # fmt: skip
     if principal.governs:
         waiting = session.execute(
             select(func.count()).select_from(SpotCheck).where(SpotCheck.status == "pending")
@@ -520,12 +541,15 @@ def my_work(session: Session, principal: Principal) -> list[dict[str, Any]]:
         )
     for exception in exceptions.register(session, principal, status="open"):
         href = f"/exceptions/{exception['ref']}"
+        on = exception.get("record") or {}
+        about = on.get("ref") if on.get("type") == "use_case" else None
         if exception["can"]["decide"]:
             add("exception", f"Decide an exception: {exception['title']}",
-                f"Asked for by {exception['requested_by'] or 'someone'}", href)  # fmt: skip
+                f"Asked for by {exception['requested_by'] or 'someone'}", href,
+                about=about)  # fmt: skip
         elif exception["ending_soon"] and exception["can"]["renew"] and not principal.governs:
             add("exception", f"An exception is ending: {exception['title']}",
-                "Renew it, or meet the requirement", href, exception["ends_on"])  # fmt: skip
+                "Renew it, or meet the requirement", href, exception["ends_on"], about)  # fmt: skip
 
     for campaign in campaigns.waiting_on(session, principal):
         count = campaign["mine_waiting"]

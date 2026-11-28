@@ -252,3 +252,93 @@ def test_every_question_is_kept_and_a_person_may_ask_only_so_many(
         settings.put(session, ask.SETTING, {"enabled": False})
     with db.read() as session, pytest.raises(NotFound):
         ask.prepare(session, who(db, people, "reviewer"), ON, "Is Lumen Assistant approved?")
+
+
+# What the review of this wave found (spec/waves/wave-10.md), each fixed.
+
+
+def test_a_use_seen_only_in_summary_is_left_out_without_being_counted(
+    db: Database, people: People, stock: Stock
+) -> None:
+    turn_on(db)
+    question = f"Tell me about {stock.cancer}, screening abstracts."
+    found, model = asked(db, people, "member", question, ON)  # Protected, seen in summary
+    assert found["left_out"] == 0 and stock.cancer not in json.dumps(model.sources)
+    found, model = asked(db, people, "governance", question, ON)  # seen in full: counted
+    assert found["left_out"] == 1 and stock.cancer not in json.dumps(model.sources)
+
+
+def test_a_linked_use_seen_only_in_summary_does_not_show_its_data_class(
+    as_role: Clients, db: Database, people: People, stock: Stock
+) -> None:
+    governance = who(db, people, "governance")
+    with db.write(governance.actor) as session:
+        records.set_systems(
+            session, governance, find(session, USE_CASE, stock.cancer), [stock.assistant]
+        )
+
+    def linked(role: str) -> dict[str, Any]:
+        seen = as_role(role).get(f"/api/v1/systems/{stock.assistant}").json()["data"]
+        [link] = [i for i in seen["links"]["incoming"] if i["record"]["ref"] == stock.cancer]
+        return dict(link["record"])
+
+    assert linked("member")["data_class"] is None  # the member sees that use only in summary
+    assert linked("governance")["data_class"] == "protected"
+    turn_on(db)
+    _found, model = asked(db, people, "member", "Is Lumen Assistant approved?", LOOSE)
+    [tool] = [s for s in model.sources if s["ref"] == stock.assistant]
+    [use] = [i["record"] for i in tool["content"]["links"]["incoming"]]
+    assert use["ref"] == stock.cancer and "data_class" not in use
+
+
+def test_the_persons_own_work_keeps_to_the_limit_and_to_what_they_may_see(
+    db: Database, people: People, stock: Stock
+) -> None:
+    from govwren.db.models import RecordOwner
+    from govwren.review import views
+
+    turn_on(db)
+    member = who(db, people, "member")
+    with db.write(member.actor) as session:
+        charts = records.create(session, member, USE_CASE, {
+            "name": "Summarize oncology charts", "org_unit_id": people.units["HALE"],
+            "data_class": "protected"})  # fmt: skip
+        gone = records.create(session, member, USE_CASE, {
+            "name": "A pilot taken away", "org_unit_id": people.units["HALE"]})  # fmt: skip
+        charts.status = gone.status = "returned"  # each waits on its requester
+        gone_id = gone.id
+    with db.write(ME.actor) as session:
+        session.get(type(gone), gone_id).restricted = True  # type: ignore[union-attr]
+        for owner in session.scalars(
+            select(RecordOwner).where(
+                RecordOwner.record_type == "use_case", RecordOwner.record_id == gone_id
+            )
+        ):
+            session.delete(owner)
+    with db.read() as session:
+        titles = [item["title"] for item in views.my_work(session, member)]
+    assert "Answer a question: Summarize oncology charts" in titles  # it is theirs to see
+    assert not any("taken away" in title for title in titles)  # they can no longer see it
+    found, model = asked(db, people, "member", "What is waiting on me?", ON)
+    assert "oncology" not in json.dumps(model.sources)  # Protected, above the limit
+    assert found["left_out"] >= 1
+
+
+def test_questions_waiting_at_once_count_against_the_limit(
+    db: Database, people: People, stock: Stock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    turn_on(db)
+    member = who(db, people, "member")
+    with ask.in_flight(member) as first, ask.in_flight(member) as second:
+        assert (first, second) == (0, 1)
+        with pytest.raises(TooMany), ask.in_flight(member):
+            pass  # no more than two waiting at once
+    monkeypatch.setattr(ask, "AT_ONCE", 10)
+    monkeypatch.setattr(ask, "PER_HOUR", 2)
+    # None kept yet, but two waiting make the limit.
+    with ask.in_flight(member), ask.in_flight(member), pytest.raises(TooMany):
+        asked(db, people, "member", "Is Lumen Assistant approved?")
+    asked(db, people, "member", "Is Lumen Assistant approved?")  # none waiting now
+    asked(db, people, "member", "Is Lumen Assistant approved?")
+    with pytest.raises(TooMany):  # two kept make the limit
+        asked(db, people, "member", "Is Lumen Assistant approved?")

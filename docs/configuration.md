@@ -79,7 +79,7 @@ Off unless `url` is set. See [Model details from your registry](connecting.md#mo
 
 ### `[assistant]`
 
-Off, and invisible, unless `url` and `model` are both set. See [An assistant inside GovWren](connecting.md#an-assistant-inside-govwren) before you set them.
+Off, and invisible, unless `url` and `model` are both set. See [An assistant inside GovWren](connecting.md#an-assistant-inside-govwren) before you set them. Ask GovWren also needs an administrator to turn it on under **Admin → Assistant**, which is stored with the program, not in this file.
 
 | Key | Default | Meaning |
 |---|---|---|

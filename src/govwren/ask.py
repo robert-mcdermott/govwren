@@ -25,6 +25,9 @@ import json
 import math
 import os
 import re
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -36,7 +39,7 @@ from govwren.access.principal import Principal
 from govwren.config import AssistantConfig
 from govwren.core.clock import today, utc_now
 from govwren.core.errors import Invalid, NotFound, PermissionDenied, TooMany
-from govwren.db.models import AssistantExchange, OrgUnit, Policy, UseCase, Vendor
+from govwren.db.models import AssistantExchange, Dataset, Model, OrgUnit, Policy, UseCase, Vendor
 from govwren.inventory import access
 from govwren.inventory.registry import DATASET, MODEL, SYSTEM, USE_CASE, VENDOR, RecordType
 from govwren.program import settings, vocab
@@ -48,6 +51,7 @@ AUDIENCES = {
 }
 PURPOSE = "ask"
 PER_HOUR = 30
+AT_ONCE = 2  # questions one person may have waiting on the model at the same time
 MAX_QUESTION = 500
 MAX_RECORDS = 8
 MAX_USE_CASES = 5  # so that tools and policies are not crowded out by uses alike
@@ -164,7 +168,32 @@ def _need(session: Session, config: AssistantConfig, principal: Principal) -> No
         raise PermissionDenied("Here, Ask GovWren is open only to those who run the program.")
 
 
-def _within_limit(session: Session, principal: Principal) -> None:
+_asking: dict[int | None, int] = {}
+_asking_lock = threading.Lock()
+
+
+@contextmanager
+def in_flight(principal: Principal) -> Iterator[int]:
+    """Hold one of the person's places while their question is answered, and say how many
+    others they have waiting. A question is kept only once answered, so without this, many
+    sent at once would all pass the hourly limit. (Counted in this process: with several
+    server processes, each counts its own.)"""
+    key = principal.account_id
+    with _asking_lock:
+        waiting = _asking.get(key, 0)
+        if waiting >= AT_ONCE:
+            raise TooMany("Your other questions are still being answered. Ask when they are.")
+        _asking[key] = waiting + 1
+    try:
+        yield waiting
+    finally:
+        with _asking_lock:
+            _asking[key] -= 1
+            if not _asking[key]:
+                del _asking[key]
+
+
+def _within_limit(session: Session, principal: Principal, waiting: int = 0) -> None:
     asked = session.execute(
         select(func.count())
         .select_from(AssistantExchange)
@@ -174,7 +203,7 @@ def _within_limit(session: Session, principal: Principal) -> None:
             AssistantExchange.created_at >= utc_now() - timedelta(hours=1),
         )
     ).scalar_one()
-    if asked >= PER_HOUR:
+    if asked + waiting >= PER_HOUR:
         raise TooMany(
             f"You have asked {PER_HOUR} questions in the last hour. Ask again a little later."
         )
@@ -333,27 +362,43 @@ class _Context:
             seen["owners"] = [
                 {"name": o.get("name"), "kind": o.get("kind")} for o in seen["owners"]
             ]
-        self._quiet_uses(seen)
+        self._quiet(seen)
         return dict(_plainly(seen))
 
-    def _quiet_uses(self, seen: dict[str, Any]) -> None:
-        """Take out of a record's lists the use cases whose data is above the limit."""
+    def quiet_refs(self, refs: set[Any]) -> tuple[set[str], set[str]]:
+        """Of these references, the use cases, models, and datasets whose data is above the
+        limit, and of those, the ones the person sees in full."""
+        quiet: set[str] = set()
+        full: set[str] = set()
+        kinds = (("UC-", UseCase, USE_CASE), ("MDL-", Model, MODEL), ("DS-", Dataset, DATASET))
+        for prefix, model, record_type in kinds:
+            mine = {r for r in refs if isinstance(r, str) and r.startswith(prefix)}
+            if not mine:
+                continue
+            for row in self.session.scalars(select(model).where(model.ref.in_(mine))):
+                if self.too_sensitive(record_type, row):
+                    quiet.add(row.ref)
+                    if access.sight(self.session, self.principal, record_type, row) == access.FULL:
+                        full.add(row.ref)
+        return quiet, full
+
+    def _quiet(self, seen: dict[str, Any]) -> None:
+        """Take out of a record's lists the uses, models, and datasets above the limit. Only
+        those the person sees in full are counted as hidden: the count would otherwise tell
+        them the data class of a use they see only in summary."""
         links = seen.get("links") or {}
-        refs = {item.get("ref") for item in seen.get("used_by") or []}
+        lists = [seen.get(key) or [] for key in ("used_by", "models", "data_class_from")]
+        refs = {item.get("ref") for items in lists for item in items}
         for side in ("outgoing", "incoming"):
             refs |= {(link.get("record") or {}).get("ref") for link in links.get(side) or []}
-        refs = {ref for ref in refs if isinstance(ref, str) and ref.startswith("UC-")}
-        if not refs:
-            return
-        rows = self.session.scalars(select(UseCase).where(UseCase.ref.in_(refs)))
-        quiet = {row.ref for row in rows if self.too_sensitive(USE_CASE, row)}
+        quiet, full = self.quiet_refs(refs)
         if not quiet:
             return
-        if seen.get("used_by"):
-            kept = [u for u in seen["used_by"] if u.get("ref") not in quiet]
-            dropped = len(seen["used_by"]) - len(kept)
-            seen["used_by_hidden"] = (seen.get("used_by_hidden") or 0) + dropped
-            seen["used_by"] = kept
+        for key in ("used_by", "models", "data_class_from"):
+            if seen.get(key):
+                seen[key] = [item for item in seen[key] if item.get("ref") not in quiet]
+        if "used_by" in seen:
+            seen["used_by_hidden"] = (seen.get("used_by_hidden") or 0) + len(full)
         for side in ("outgoing", "incoming"):
             if links.get(side):
                 links[side] = [
@@ -426,7 +471,10 @@ def _records(context: _Context, terms: set[str], named: set[str]) -> list[dict[s
         ):
             continue
         if context.too_sensitive(record_type, row):
-            context.withheld += 1
+            # Counted only where the person sees it in full: the count would otherwise tell
+            # them the data class of a use they see only in summary.
+            if access.sight(session, principal, record_type, row) == access.FULL:
+                context.withheld += 1
             continue
         try:
             content = context.record(record_type, row)
@@ -505,6 +553,9 @@ def _mine(context: _Context) -> list[dict[str, Any]]:
     from govwren.review import views
 
     session, principal = context.session, context.principal
+    waiting = views.my_work(session, principal)
+    quiet, _full = context.quiet_refs({item.get("about") for item in waiting})
+    context.withheld += sum(1 for item in waiting if item.get("about") in quiet)
     work = [
         {
             "what": item["title"],
@@ -512,7 +563,8 @@ def _mine(context: _Context) -> list[dict[str, Any]]:
             "due_on": item["due_on"],
             "overdue": item["overdue"] or None,
         }
-        for item in views.my_work(session, principal)
+        for item in waiting
+        if item.get("about") not in quiet
     ]
     named_on, _total = records.search(session, principal, USE_CASE, {"mine": True}, limit=MAX_ITEMS)
     uses = [
@@ -598,7 +650,11 @@ def _system(organization: str) -> str:
 
 
 def prepare(
-    session: Session, principal: Principal, config: AssistantConfig, question: str
+    session: Session,
+    principal: Principal,
+    config: AssistantConfig,
+    question: str,
+    waiting: int = 0,
 ) -> assistant.Prepared:
     from govwren.program import branding
 
@@ -610,7 +666,7 @@ def prepare(
         raise Invalid(
             "That is too long.", {"question": f"Keep a question to {MAX_QUESTION} characters."}
         )
-    _within_limit(session, principal)
+    _within_limit(session, principal, waiting)
     context = _Context(session, principal, config)
     sources = _gather(context, question)
 
@@ -709,6 +765,7 @@ def ask(
 ) -> dict[str, Any]:
     """Ask in one go, for tests and scripts. The web app asks in three steps, so that no
     session is open while the model thinks."""
-    prepared = prepare(session, principal, config, question)
-    answer, error = assistant.call(config, prepared, call)
-    return finish(session, principal, config, prepared, answer, error)
+    with in_flight(principal) as waiting:
+        prepared = prepare(session, principal, config, question, waiting)
+        answer, error = assistant.call(config, prepared, call)
+        return finish(session, principal, config, prepared, answer, error)

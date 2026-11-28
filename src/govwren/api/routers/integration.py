@@ -258,11 +258,12 @@ def ask_question(request: Request, body: QuestionBody) -> Any:
     changed but the record that the question was asked."""
     principal = current(request)
     config = request.app.state.config.assistant
-    with reading(request) as session:
-        prepared = asking.prepare(session, principal, config, body.question)
-    answer, error = assistant.call(config, prepared, _ask(request))  # no session is open
-    with writing(request, principal.actor) as session:
-        found = asking.finish(session, principal, config, prepared, answer, error)
+    with asking.in_flight(principal) as waiting:
+        with reading(request) as session:
+            prepared = asking.prepare(session, principal, config, body.question, waiting)
+        answer, error = assistant.call(config, prepared, _ask(request))  # no session is open
+        with writing(request, principal.actor) as session:
+            found = asking.finish(session, principal, config, prepared, answer, error)
     return _answered(request, found)
 
 

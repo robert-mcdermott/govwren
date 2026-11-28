@@ -4,6 +4,51 @@ GovWren follows semantic versioning. Each wave of the [roadmap](spec/roadmap.md)
 release. Before 1.0, a release may contain breaking changes; they are listed under
 **Breaking**.
 
+## 0.10.0 (2026-11-27)
+
+Wave 10, *Ask GovWren*: anyone can ask GovWren a question in their own words and get a
+short answer that cites the records and policies it came from, drawn only from what they
+may see. It is off until an administrator turns it on.
+
+### Upgrading from 0.9.0
+
+Nothing to do: the database is unchanged, and so is the configuration file. Ask GovWren
+stays off until an administrator turns it on under **Admin → Assistant**, and is there only
+where an assistant is configured.
+
+### Added
+
+- **Ask GovWren**, a page where people ask about the AI tools, uses, vendors, data, and
+  policies in their own words. GovWren finds what bears on the question, as the person
+  asking, among the inventory, the catalog, the policies in force, their own work, and the
+  program's own words, and the assistant answers only from those sources, citing each one.
+  The sources are listed beneath the answer as links. Nothing the person may not see is
+  sent to the assistant, nor any record above its data-class limit; the answer says how
+  many of those it left out among records the person sees in full. Every question is kept
+  in the assistant's log, and a person may ask 30 an hour, two at a time.
+- **Admin → Assistant**, which shows the assistant as the configuration file names it and
+  turns Ask GovWren on or off, for everyone or only for those who run the program.
+- **Two tools for other assistants:** the tool server lists the policies in force and reads
+  one, never a draft.
+- `POST /api/v1/ask`, and `GET` and `PUT /api/v1/admin/assistant`. `/api/v1/meta` says who
+  may use Ask GovWren. Each item of `/api/v1/me/work` says, as `about`, which use case it
+  concerns. A question asked too often answers 429.
+
+### Changed
+
+- The accessibility audit and the keyboard check start their demo with an assistant named,
+  so that the assistant's screens are walked too.
+
+### Security
+
+Ask GovWren was reviewed before release by someone who had not written it; the review is
+in `spec/reviews/2026-11-ask-govwren-review.md`. Two of its findings were in older code:
+
+- **A link to a use case showed its data class** to someone who sees that use only in
+  summary, in the record API (since 0.2.0). It is now left out for them.
+- **"Waiting on you" could list a request the person began but can no longer see,** after it
+  was restricted and they were no longer named on it (since 0.1.0). It is no longer listed.
+
 ## 0.9.0 (2026-11-19)
 
 Wave 9, *Ready to show*: a release to put in front of the governance teams who might adopt
