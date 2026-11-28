@@ -3,11 +3,14 @@
 import { get, post } from "../core/api.js";
 import { button, h, icon } from "../core/dom.js";
 import { dateTime } from "../core/format.js";
+import { can } from "../core/session.js";
 import { banner, field, submit } from "./form.js";
 import { alert, card, emptyState, pageHeader, pill } from "./ui.js";
 import { show } from "../pages/page.js";
 
 let on = false;
+let askFor = null;
+let product = "GovWren";
 
 export function setAssistant(value) {
   on = Boolean(value);
@@ -15,6 +18,33 @@ export function setAssistant(value) {
 
 export function assistantOn() {
   return on;
+}
+
+/** Who may use Ask GovWren here, "everyone" or "staff", or null when it is off. */
+export function setAsk(value, name) {
+  askFor = value ?? null;
+  if (name) product = name;
+}
+
+/** Whether the person signed in may ask. */
+export function askOn() {
+  return askFor === "everyone" || (askFor === "staff" && (can("read_all") || can("review")));
+}
+
+/** "Ask GovWren", or "Ask" and the organization's own name for the product. */
+export function askName() {
+  return `Ask ${product}`;
+}
+
+/** The question in an exchange that was one, for the log. */
+function questionIn(prompt) {
+  const found = /"question": "((?:[^"\\]|\\.)*)"/.exec(prompt ?? "");
+  if (!found) return null;
+  try {
+    return JSON.parse(`"${found[1]}"`);
+  } catch {
+    return null;
+  }
 }
 
 /** On a new request: describe it in your own words, and have answers suggested. */
@@ -100,7 +130,9 @@ export function assistantLog(main) {
         ? `Everything asked of the assistant and what it answered. It is the model ${data.model}, and is never shown a request above the data class ${data.max_data_class}.`
         : "No assistant is configured. What was asked of one in the past is kept here." }),
       data.exchanges.length ? h("div", { class: "stack" }, data.exchanges.map((item) => card({
-        title: `${item.purpose === "draft" ? "Suggested answers for a request" : `Summary of ${item.subject}`}`,
+        title: item.purpose === "draft" ? "Suggested answers for a request"
+          : item.purpose === "ask" ? `${askName()}: ${questionIn(item.prompt) ?? "a question"}`
+          : `Summary of ${item.subject}`,
         actions: item.ok ? pill("Answered", "ok") : pill("Failed", "danger"),
       }, h("div", { class: "stack-sm" },
         h("p", { class: "subtle" }, `${item.by ?? "Someone"} · ${dateTime(item.at)} · ${item.model}`),

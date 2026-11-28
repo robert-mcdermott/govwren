@@ -18,7 +18,7 @@
 
 import { openBrowser } from "./lib/browser.mjs";
 import { signInAs, startDemo } from "./lib/demo-server.mjs";
-import { SCENES } from "./lib/scenes.mjs";
+import { ASSISTANT_NAMED, SCENES } from "./lib/scenes.mjs";
 
 const MAX_TABS = 1200;
 
@@ -115,7 +115,7 @@ function readTree(nodes, findings, scene) {
 
 const words = process.argv.slice(2);
 const scenes = SCENES.filter((scene) => !words.length || words.some((word) => scene.name.includes(word)));
-const demo = await startDemo();
+const demo = await startDemo({ env: ASSISTANT_NAMED });
 const browser = await openBrowser();
 const findings = [];
 let stops = 0;

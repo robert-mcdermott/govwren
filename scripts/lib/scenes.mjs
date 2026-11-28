@@ -8,11 +8,18 @@ const first = (api, pick = "(rows) => rows[0].ref") => async (page) => page.eval
   `fetch(${JSON.stringify(api)}).then((r) => r.json()).then((body) => (${pick})(body.data))`);
 const click = (text) => `[...document.querySelectorAll("button, a")].find((el) => el.textContent.trim() === ${JSON.stringify(text)})?.click()`;
 
+// An assistant named in the configuration, so that the screens that need one exist. Nothing
+// on the way to a screen asks it, so it need not answer: the address is one nothing listens on.
+// Scenes marked "assistant" are taken only by tools that start the demo this way.
+export const ASSISTANT_NAMED = { GOVWREN_ASSISTANT_URL: "http://127.0.0.1:9/v1", GOVWREN_ASSISTANT_MODEL: "audit" };
+
 export const SCENES = [
   { name: "sign-in", as: null, path: "/sign-in" },
   { name: "home-member", as: "member", path: "/" },
   { name: "home-governance", as: "governance", path: "/" },
   { name: "catalog", as: "member", path: "/catalog" },
+  { name: "ask", as: "member", path: "/ask", assistant: true },
+  { name: "admin-assistant", as: "admin", path: "/admin/assistant", assistant: true },
   { name: "catalog-register", as: "member", path: "/catalog?q=brightfen", step: click("Register my use") },
   { name: "catalog-ask", as: "member", path: "/catalog", step: click("Ask for a tool to be evaluated") },
   { name: "catalog-governance", as: "governance", path: "/catalog" },

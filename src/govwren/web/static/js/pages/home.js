@@ -5,6 +5,7 @@ import { button, h, icon } from "../core/dom.js";
 import { date, greeting, titleCase } from "../core/format.js";
 import { navigate } from "../core/router.js";
 import { can, session } from "../core/session.js";
+import { askName, askOn } from "../components/assistant.js";
 import { avatar, card, emptyState, pageHeader, pill } from "../components/ui.js";
 import { show } from "./page.js";
 
@@ -45,7 +46,9 @@ function ask() {
   return card({ title: "May I use this AI tool?" }, h("div", { class: "stack" }, form,
     h("p", { class: "subtle" }, "Look a tool up in the ", h("a", { href: "/catalog" }, "catalog"),
       " to see whether it is approved and what it may be used with. If it is not there, ",
-      h("a", { href: "/requests/new" }, "ask about it"), ".")));
+      h("a", { href: "/requests/new" }, "ask about it"), "."),
+    askOn() ? h("p", { class: "subtle" }, "Something else? ", h("a", { href: "/ask" }, askName()),
+      " answers questions about the tools, uses, and policies here, in your own words.") : null));
 }
 
 export function home(main, meta) {
